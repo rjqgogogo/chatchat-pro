@@ -24,7 +24,7 @@ if __name__ == "__main__":
 
     st.set_page_config(
         "Langchain-Chatchat WebUI",
-        os.path.join("img", "chatchat_icon_blue_square_v2.png"),
+        os.path.join("chatchat", "chatchat", "img", "chatchat_icon_blue_square_v2.png"),
         initial_sidebar_state="expanded",
         menu_items={
             'Get Help': 'https://github.com/chatchat-space/Langchain-Chatchat',
@@ -75,6 +75,8 @@ if __name__ == "__main__":
     with st.sidebar:
         st.image(
             os.path.join(
+                "chatchat",
+                "chatchat",
                 "img",
                 "logo-long-chatchat-trans-v2.png"
             ),

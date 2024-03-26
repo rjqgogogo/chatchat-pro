@@ -57,13 +57,16 @@ def run_api_server(started_event: mp.Event = None, run_mode: str = None):
 
 
 def run_webui(started_event: mp.Event = None, run_mode: str = None):
+    import sys
     from chatchat_server.utils import set_httpx_config
+
     set_httpx_config()
 
     host = WEBUI_SERVER["host"]
     port = WEBUI_SERVER["port"]
 
-    cmd = ["streamlit", "run", "webui.py",
+    st_exe = os.path.join(os.path.dirname(sys.executable),"scripts","streamlit.exe")
+    cmd = [st_exe, "run", "chatchat/chatchat/webui.py",
            "--server.address", host,
            "--server.port", str(port),
            "--theme.base", "light",
