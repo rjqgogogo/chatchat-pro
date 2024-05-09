@@ -27,7 +27,7 @@ model_credential_schema:
       zh_Hans: 输入模型名称
   credential_form_schemas:
 
-    - variable: openai_api_base
+    - variable: base_url
       label:
         zh_Hans: API Base
         en_US: API Base

@@ -1,6 +1,7 @@
 import logging
 from collections.abc import Generator
 from typing import List, Optional, Union, cast
+from decimal import Decimal
 
 import tiktoken
 from openai import OpenAI, Stream
@@ -39,7 +40,7 @@ from model_providers.core.model_runtime.entities.model_entities import (
     FetchFrom,
     I18nObject,
     ModelType,
-    PriceConfig,
+    PriceConfig, ModelFeature, ModelPropertyKey, DefaultParameterName, ParameterRule, ParameterType,
 )
 from model_providers.core.model_runtime.errors.validate import (
     CredentialsValidateFailedError,
@@ -1116,47 +1117,223 @@ class OllamaLargeLanguageModel(_CommonOllama, LargeLanguageModel):
         return num_tokens
 
     def get_customizable_model_schema(
-        self, model: str, credentials: dict
+            self, model: str, credentials: dict
     ) -> AIModelEntity:
         """
-        OpenAI supports fine-tuning of their models. This method returns the schema of the base model
-        but renamed to the fine-tuned model name.
+        Get customizable model schema.
 
         :param model: model name
         :param credentials: credentials
 
         :return: model schema
         """
-        if not model.startswith("ft:"):
-            base_model = model
-        else:
-            # get base_model
-            base_model = model.split(":")[1]
+        extras = {}
 
-        # get model schema
-        models = self.predefined_models()
-        model_map = {model.model: model for model in models}
-        if base_model not in model_map:
-            raise ValueError(f"Base model {base_model} not found")
-
-        base_model_schema = model_map[base_model]
-
-        base_model_schema_features = base_model_schema.features or []
-        base_model_schema_model_properties = base_model_schema.model_properties or {}
-        base_model_schema_parameters_rules = base_model_schema.parameter_rules or []
+        if "vision_support" in credentials and credentials["vision_support"] == "true":
+            extras["features"] = [ModelFeature.VISION]
 
         entity = AIModelEntity(
             model=model,
             label=I18nObject(zh_Hans=model, en_US=model),
             model_type=ModelType.LLM,
-            features=[feature for feature in base_model_schema_features],
             fetch_from=FetchFrom.CUSTOMIZABLE_MODEL,
             model_properties={
-                key: property
-                for key, property in base_model_schema_model_properties.items()
+                ModelPropertyKey.MODE: credentials.get("mode"),
+                ModelPropertyKey.CONTEXT_SIZE: int(
+                    credentials.get("context_size", 4096)
+                ),
             },
-            parameter_rules=[rule for rule in base_model_schema_parameters_rules],
-            pricing=base_model_schema.pricing,
+            parameter_rules=[
+                ParameterRule(
+                    name=DefaultParameterName.TEMPERATURE.value,
+                    use_template=DefaultParameterName.TEMPERATURE.value,
+                    label=I18nObject(en_US="Temperature"),
+                    type=ParameterType.FLOAT,
+                    help=I18nObject(
+                        en_US="The temperature of the model. "
+                              "Increasing the temperature will make the model answer "
+                              "more creatively. (Default: 0.8)"
+                    ),
+                    default=0.8,
+                    min=0,
+                    max=2,
+                ),
+                ParameterRule(
+                    name=DefaultParameterName.TOP_P.value,
+                    use_template=DefaultParameterName.TOP_P.value,
+                    label=I18nObject(en_US="Top P"),
+                    type=ParameterType.FLOAT,
+                    help=I18nObject(
+                        en_US="Works together with top-k. A higher value (e.g., 0.95) will lead to "
+                              "more diverse text, while a lower value (e.g., 0.5) will generate more "
+                              "focused and conservative text. (Default: 0.9)"
+                    ),
+                    default=0.9,
+                    min=0,
+                    max=1,
+                ),
+                ParameterRule(
+                    name="top_k",
+                    label=I18nObject(en_US="Top K"),
+                    type=ParameterType.INT,
+                    help=I18nObject(
+                        en_US="Reduces the probability of generating nonsense. "
+                              "A higher value (e.g. 100) will give more diverse answers, "
+                              "while a lower value (e.g. 10) will be more conservative. (Default: 40)"
+                    ),
+                    default=40,
+                    min=1,
+                    max=100,
+                ),
+                ParameterRule(
+                    name="repeat_penalty",
+                    label=I18nObject(en_US="Repeat Penalty"),
+                    type=ParameterType.FLOAT,
+                    help=I18nObject(
+                        en_US="Sets how strongly to penalize repetitions. "
+                              "A higher value (e.g., 1.5) will penalize repetitions more strongly, "
+                              "while a lower value (e.g., 0.9) will be more lenient. (Default: 1.1)"
+                    ),
+                    default=1.1,
+                    min=-2,
+                    max=2,
+                ),
+                ParameterRule(
+                    name="num_predict",
+                    use_template="max_tokens",
+                    label=I18nObject(en_US="Num Predict"),
+                    type=ParameterType.INT,
+                    help=I18nObject(
+                        en_US="Maximum number of tokens to predict when generating text. "
+                              "(Default: 128, -1 = infinite generation, -2 = fill context)"
+                    ),
+                    default=128,
+                    min=-2,
+                    max=int(credentials.get("max_tokens", 4096)),
+                ),
+                ParameterRule(
+                    name="mirostat",
+                    label=I18nObject(en_US="Mirostat sampling"),
+                    type=ParameterType.INT,
+                    help=I18nObject(
+                        en_US="Enable Mirostat sampling for controlling perplexity. "
+                              "(default: 0, 0 = disabled, 1 = Mirostat, 2 = Mirostat 2.0)"
+                    ),
+                    default=0,
+                    min=0,
+                    max=2,
+                ),
+                ParameterRule(
+                    name="mirostat_eta",
+                    label=I18nObject(en_US="Mirostat Eta"),
+                    type=ParameterType.FLOAT,
+                    help=I18nObject(
+                        en_US="Influences how quickly the algorithm responds to feedback from "
+                              "the generated text. A lower learning rate will result in slower adjustments, "
+                              "while a higher learning rate will make the algorithm more responsive. "
+                              "(Default: 0.1)"
+                    ),
+                    default=0.1,
+                    precision=1,
+                ),
+                ParameterRule(
+                    name="mirostat_tau",
+                    label=I18nObject(en_US="Mirostat Tau"),
+                    type=ParameterType.FLOAT,
+                    help=I18nObject(
+                        en_US="Controls the balance between coherence and diversity of the output. "
+                              "A lower value will result in more focused and coherent text. (Default: 5.0)"
+                    ),
+                    default=5.0,
+                    precision=1,
+                ),
+                ParameterRule(
+                    name="num_ctx",
+                    label=I18nObject(en_US="Size of context window"),
+                    type=ParameterType.INT,
+                    help=I18nObject(
+                        en_US="Sets the size of the context window used to generate the next token. "
+                              "(Default: 2048)"
+                    ),
+                    default=2048,
+                    min=1,
+                ),
+                ParameterRule(
+                    name="num_gpu",
+                    label=I18nObject(en_US="Num GPU"),
+                    type=ParameterType.INT,
+                    help=I18nObject(
+                        en_US="The number of layers to send to the GPU(s). "
+                              "On macOS it defaults to 1 to enable metal support, 0 to disable."
+                    ),
+                    default=1,
+                    min=0,
+                    max=1,
+                ),
+                ParameterRule(
+                    name="num_thread",
+                    label=I18nObject(en_US="Num Thread"),
+                    type=ParameterType.INT,
+                    help=I18nObject(
+                        en_US="Sets the number of threads to use during computation. "
+                              "By default, Ollama will detect this for optimal performance. "
+                              "It is recommended to set this value to the number of physical CPU cores "
+                              "your system has (as opposed to the logical number of cores)."
+                    ),
+                    min=1,
+                ),
+                ParameterRule(
+                    name="repeat_last_n",
+                    label=I18nObject(en_US="Repeat last N"),
+                    type=ParameterType.INT,
+                    help=I18nObject(
+                        en_US="Sets how far back for the model to look back to prevent repetition. "
+                              "(Default: 64, 0 = disabled, -1 = num_ctx)"
+                    ),
+                    default=64,
+                    min=-1,
+                ),
+                ParameterRule(
+                    name="tfs_z",
+                    label=I18nObject(en_US="TFS Z"),
+                    type=ParameterType.FLOAT,
+                    help=I18nObject(
+                        en_US="Tail free sampling is used to reduce the impact of less probable tokens "
+                              "from the output. A higher value (e.g., 2.0) will reduce the impact more, "
+                              "while a value of 1.0 disables this setting. (default: 1)"
+                    ),
+                    default=1,
+                    precision=1,
+                ),
+                ParameterRule(
+                    name="seed",
+                    label=I18nObject(en_US="Seed"),
+                    type=ParameterType.INT,
+                    help=I18nObject(
+                        en_US="Sets the random number seed to use for generation. Setting this to "
+                              "a specific number will make the model generate the same text for "
+                              "the same prompt. (Default: 0)"
+                    ),
+                    default=0,
+                ),
+                ParameterRule(
+                    name="format",
+                    label=I18nObject(en_US="Format"),
+                    type=ParameterType.STRING,
+                    help=I18nObject(
+                        en_US="the format to return a response in."
+                              " Currently the only accepted value is json."
+                    ),
+                    options=["json"],
+                ),
+            ],
+            pricing=PriceConfig(
+                input=Decimal(credentials.get("input_price", 0)),
+                output=Decimal(credentials.get("output_price", 0)),
+                unit=Decimal(credentials.get("unit", 0)),
+                currency=credentials.get("currency", "USD"),
+            ),
+            **extras,
         )
 
         return entity

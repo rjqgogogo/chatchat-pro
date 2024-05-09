@@ -27,9 +27,8 @@ class _CommonOllama:
             "max_retries": 1,
         }
 
-        if "openai_api_base" in credentials and credentials["openai_api_base"]:
-            credentials["openai_api_base"] = credentials["openai_api_base"].rstrip("/")
-            credentials_kwargs["base_url"] = credentials["openai_api_base"] + "/v1"
+        if "base_url" in credentials and credentials["base_url"]:
+            credentials_kwargs["base_url"] = credentials["base_url"]
 
         return credentials_kwargs
 
