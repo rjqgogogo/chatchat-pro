@@ -58,6 +58,9 @@ start only after the Windows local goal passes all acceptance criteria.
 
 ## 4. Milestones and acceptance criteria
 
+Implementation status: **M0 complete; M1 in progress**. Each completed
+milestone is verified and committed before work starts on the next milestone.
+
 ### M0 - Reproducible upstream baseline
 
 Deliverables:

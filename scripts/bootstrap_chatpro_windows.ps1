@@ -13,10 +13,12 @@ if (-not (Test-Path $VenvPython)) {
 & $VenvPython -m pip install --upgrade pip setuptools wheel
 
 if ($InstallProject) {
-    & $VenvPython -m pip install -e (Join-Path $RepoRoot "libs\chatchat-server")
-    & $VenvPython -m pip install pytest pytest-asyncio ruff
+    # Upstream pins pandas 1.3.x, for which PyPI has no CPython 3.11 wheel.
+    # The local-lite profile installs the editable source without legacy/GUI
+    # extras; milestone-specific runtime dependencies are installed explicitly.
+    & $VenvPython -m pip install --no-deps -e (Join-Path $RepoRoot "libs\chatchat-server")
+    & $VenvPython -m pip install -r (Join-Path $RepoRoot "requirements-chatpro-local-lite.txt")
 }
 
 & $VenvPython --version
 Write-Output "ChatChat Pro environment: $VenvPython"
-

@@ -32,14 +32,26 @@ observability stack simultaneously.
 
 Use a VPS or hosted services for the full profile and public demo.
 
-## Dependency risks to resolve in M0
+## Baseline limitations
 
-1. Upstream pins an older LangChain/FastAPI stack. Avoid an immediate framework
-   migration; first establish import and smoke tests.
-2. `pandas ~1.3.0` may not provide a Python 3.11 wheel. M0 must either constrain
-   a compatible runtime profile or update the dependency with focused tests.
+1. Upstream pins an older LangChain/FastAPI stack. ChatChat Pro keeps adapters
+   at extension boundaries instead of performing a framework-wide migration.
+2. The upstream `pandas ~1.3.0` constraint has no Python 3.11 wheel. The
+   local-lite bootstrap installs the server editable package first and installs
+   Python 3.11-compatible runtime/test dependencies explicitly; spreadsheet
+   loaders are outside the import-only baseline.
 3. Upstream configuration and vector-store adapters should be wrapped rather
    than replaced wholesale.
-4. MinerU, Milvus and Langfuse must remain optional so imports and local tests do
-   not require external services.
+4. MinerU, Milvus and Langfuse remain optional so imports and local tests do not
+   require external services.
 
+## Reproduction
+
+```powershell
+.\scripts\bootstrap_chatpro_windows.ps1 -InstallProject
+.\.venv\Scripts\python.exe -m chatchat_pro doctor
+.\.venv\Scripts\python.exe -m pytest libs/chatchat-server/tests/chatchat_pro/test_m0_baseline.py -q
+```
+
+The doctor command performs import-only checks and does not load
+`.env.chatpro`; no model key is needed.

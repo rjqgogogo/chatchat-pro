@@ -6,11 +6,13 @@ authors = ["chatchat"]
 readme = "README.md"
 packages = [
     {include = "chatchat"},
-    {include = "langchain_chatchat"}
+    {include = "langchain_chatchat"},
+    {include = "chatchat_pro"}
 ]
 
 [tool.poetry.scripts]
 chatchat = 'chatchat.cli:main'
+chatpro = 'chatchat_pro.cli:main'
 
 [tool.poetry.dependencies]
 python = ">=3.10,<3.12,!=3.9.7"
