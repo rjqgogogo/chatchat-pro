@@ -1,0 +1,226 @@
+# ChatChat Pro implementation roadmap
+
+## 1. Product goal
+
+Build an enterprise-grade Chinese RAG application on top of
+Langchain-Chatchat 0.3.x. The finished system must demonstrate source-level
+secondary development rather than a configuration-only deployment.
+
+The product supports:
+
+1. PDF, Markdown, TXT and Office document ingestion.
+2. MinerU/OCR complex-document parsing with a lightweight fallback parser.
+3. Document fingerprinting and incremental create/update/delete synchronization.
+4. Adaptive BM25/vector/Multi-Query/HyDE retrieval, RRF fusion and reranking.
+5. Source/page/chunk citations and evidence-bound answers.
+6. Tenant, role and knowledge-base isolation.
+7. Offline retrieval/generation evaluation and Langfuse-compatible tracing.
+8. A local-lite profile and a VPS full profile.
+
+## 2. Target architecture
+
+Add the following package under `libs/chatchat-server/chatchat_pro/`:
+
+```text
+chatchat_pro/
+├── api/                 # FastAPI routes and dependencies
+├── config/              # typed settings and profile loading
+├── domain/              # tenant, document, chunk, citation, retrieval models
+├── ingestion/           # parsers, normalizers, chunkers, fingerprinting
+├── indexing/            # incremental planner, embedding cache, vector adapters
+├── retrieval/           # query router, BM25/vector search, RRF, reranker
+├── generation/          # evidence prompt, answer/citation validation
+├── tenancy/             # identity, role checks and namespace filters
+├── evaluation/          # datasets, metrics and benchmark runner
+└── observability/       # trace/span interface and Langfuse adapter
+```
+
+Upstream integration should use adapters around existing knowledge-base services,
+chat routes and configuration. Avoid a broad rewrite of upstream code.
+
+## 3. Runtime profiles
+
+### local-lite (this computer)
+
+- Python 3.11 virtual environment
+- Remote OpenAI-compatible LLM
+- Remote embedding/rerank API, or a small CPU model
+- SQLite metadata store
+- FAISS or Chroma vector store
+- In-process BM25
+- File-based cache and JSONL traces
+
+### vps-full
+
+- Ubuntu 22.04/24.04
+- Docker Compose
+- ChatChat Pro API
+- PostgreSQL
+- Redis
+- Milvus standalone and its required services
+- Optional MinerU parsing service
+- Langfuse Cloud or a separately provisioned Langfuse service
+- Nginx reverse proxy and TLS
+
+## 4. Milestones and acceptance criteria
+
+### M0 - Reproducible upstream baseline
+
+Deliverables:
+
+- Python 3.11 `.venv` and editable upstream install.
+- `chatpro doctor` command showing Python, configuration and dependency health.
+- A smoke test that imports upstream knowledge-base and chat modules.
+- Documentation of upstream version and baseline limitations.
+
+Acceptance:
+
+- Unit smoke tests pass on Windows.
+- No API key is required for import-only tests.
+
+### M1 - ChatChat Pro skeleton and typed configuration
+
+Deliverables:
+
+- Package layout from section 2.
+- Pydantic settings loaded from environment variables.
+- Dependency interfaces for parser, metadata store, vector store, reranker,
+  tracer and model client.
+- FastAPI router mounted under `/api/chatpro/v1`.
+
+Acceptance:
+
+- `/health` and `/config/safe` return valid typed responses.
+- Secret values never appear in logs or safe configuration output.
+
+### M2 - Complex-document ingestion
+
+Deliverables:
+
+- Parser protocol plus PyMuPDF/Markdown/TXT implementations.
+- MinerU service adapter and OCR fallback adapter.
+- Canonical document model retaining title hierarchy, tables, images/captions,
+  page number and source path.
+- Structure-aware chunking with parent/child relationships.
+
+Acceptance:
+
+- Fixtures cover native PDF, scanned PDF, table PDF, Markdown and TXT.
+- Each output chunk contains source, page and stable chunk identifiers.
+- Parser failures return actionable structured errors.
+
+### M3 - Incremental index and embedding cache
+
+Deliverables:
+
+- SHA-256 document fingerprint and chunk fingerprint.
+- Index plan with `create`, `update`, `delete`, `unchanged` operations.
+- Idempotent synchronization and rollback on partial failure.
+- Embedding cache keyed by model + normalized chunk hash.
+
+Acceptance:
+
+- Re-importing unchanged documents performs zero embedding calls.
+- Editing one section only re-embeds affected chunks.
+- Deleting a source removes metadata, keyword entries and vectors.
+
+### M4 - Adaptive hybrid retrieval
+
+Deliverables:
+
+- Query classifier/router for factual, exact-keyword, semantic and multi-hop
+  questions.
+- BM25 and vector retrievers with tenant/knowledge-base metadata filters.
+- Multi-Query and optional HyDE expansion.
+- Configurable RRF fusion and BGE/API reranking.
+- Deduplication, context budget selection and citation assembly.
+
+Acceptance:
+
+- Retrieval always enforces namespace filters.
+- Every returned context has a stable citation.
+- Unit tests cover fusion, deduplication, filters and reranker failure fallback.
+
+### M5 - Evidence-bound generation
+
+Deliverables:
+
+- Prompt requiring evidence-only answers.
+- Citation validator that rejects references outside retrieved contexts.
+- Low-evidence policy returning a clear uncertainty result.
+- SSE streaming response with final structured citation payload.
+
+Acceptance:
+
+- Unsupported citations are removed or cause a validation failure.
+- No-evidence fixtures return the configured uncertainty response.
+
+### M6 - Multi-tenancy and permissions
+
+Deliverables:
+
+- Tenant, user, role and knowledge-base membership models.
+- JWT/API-key authentication adapter.
+- Owner/editor/viewer authorization checks.
+- Tenant namespace carried through ingestion, retrieval, cache and tracing.
+
+Acceptance:
+
+- Cross-tenant document retrieval tests return zero results.
+- Viewer accounts cannot mutate knowledge bases.
+- Audit events record actor, action, resource and outcome.
+
+### M7 - Evaluation and observability
+
+Deliverables:
+
+- Versioned JSONL evaluation dataset with at least 120 Chinese QA examples.
+- Hit@K, Recall@K, MRR, citation precision and refusal accuracy.
+- Optional RAGAS/LLM-as-a-Judge generation evaluation.
+- JSONL tracer plus Langfuse adapter.
+- Before/after benchmark comparing upstream baseline and ChatChat Pro.
+
+Acceptance:
+
+- `scripts/run_chatpro_benchmark.ps1` produces timestamped raw and summary files.
+- README claims link to reproducible benchmark artifacts.
+- Failure cases are categorized and included in an error-analysis report.
+
+### M8 - Deployment and portfolio packaging
+
+Deliverables:
+
+- `docker-compose.local.yml` and `docker-compose.vps.yml`.
+- Database migrations, readiness checks and persistent volumes.
+- Nginx example, TLS/environment documentation and backup procedure.
+- Architecture diagram, API examples, demo screenshots and interview notes.
+
+Acceptance:
+
+- A fresh environment can start from documented commands.
+- Health checks pass and a sample document can be uploaded and queried.
+- Repository contains no secret or private test data.
+
+## 5. Benchmark policy
+
+The resume currently contains target metrics. The repository must replace them
+with measured evidence. Store benchmark data as:
+
+```text
+benchmarks/
+├── datasets/<version>.jsonl
+├── runs/<timestamp>/raw.jsonl
+├── runs/<timestamp>/summary.json
+└── reports/error_analysis.md
+```
+
+Record model IDs, embedding model, reranker, chunk strategy, top-k, dataset
+version and git commit in every run.
+
+## 6. Definition of done
+
+The project is complete when M0-M8 acceptance criteria pass, the local-lite
+profile runs on Windows, the vps-full profile is documented and verified, tests
+and benchmark commands are reproducible, and the README explains both upstream
+capabilities and personal modifications.
+
