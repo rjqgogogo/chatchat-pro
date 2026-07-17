@@ -57,7 +57,8 @@ def test_health_and_safe_config_are_typed_and_secret_free(monkeypatch, tmp_path)
 def test_router_contract_uses_versioned_prefix():
     paths = {route.path for route in router.routes}
 
-    assert paths == {
+    assert {
         "/api/chatpro/v1/health",
         "/api/chatpro/v1/config/safe",
-    }
+    } <= paths
+    assert all(path.startswith("/api/chatpro/v1/") for path in paths)

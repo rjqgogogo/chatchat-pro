@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+import json
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from chatchat_pro.api.router import get_chat_service, router
+from chatchat_pro.domain.retrieval import (
+    Citation,
+    QueryStrategy,
+    QueryType,
+    RetrievalContext,
+    RetrievalResult,
+)
+from chatchat_pro.generation.citations import CitationValidationError, CitationValidator
+from chatchat_pro.generation.prompt import build_evidence_prompt
+from chatchat_pro.generation.service import EvidenceBoundGenerator, EvidencePolicy
+
+
+def _retrieval(contexts: list[RetrievalContext]) -> RetrievalResult:
+    return RetrievalResult(
+        query="如何重置密码",
+        strategy=QueryStrategy(
+            query_type=QueryType.FACTUAL,
+            bm25_weight=1,
+            vector_weight=1,
+        ),
+        expanded_queries=[],
+        contexts=contexts,
+    )
+
+
+def _context(citation_id: str = "doc_1:p2:chunk_1") -> RetrievalContext:
+    return RetrievalContext(
+        text="在员工门户的安全设置中可以重置密码。",
+        score=0.8,
+        namespace="tenant-a/kb-hr",
+        citation=Citation(
+            citation_id=citation_id,
+            document_id="doc_1",
+            chunk_id="chunk_1",
+            source="员工手册.pdf",
+            page=2,
+        ),
+    )
+
+
+def test_evidence_prompt_contains_only_numbered_context_and_citation_rules():
+    messages = build_evidence_prompt("如何重置密码", [_context()])
+    serialized = json.dumps(messages, ensure_ascii=False)
+
+    assert "仅依据" in serialized
+    assert "doc_1:p2:chunk_1" in serialized
+    assert "员工门户" in serialized
+    assert "[引用ID]" in serialized
+
+
+def test_citation_validator_removes_unsupported_or_raises_in_strict_mode():
+    validator = CitationValidator(strict=False)
+    answer = "请进入员工门户 [doc_1:p2:chunk_1]，另见 [invented:p9:x]。"
+
+    validated = validator.validate(answer, [_context()])
+
+    assert validated.text == "请进入员工门户 [doc_1:p2:chunk_1]，另见。"
+    assert [citation.citation_id for citation in validated.citations] == [
+        "doc_1:p2:chunk_1"
+    ]
+    with pytest.raises(CitationValidationError):
+        CitationValidator(strict=True).validate(answer, [_context()])
+
+
+class FakeModel:
+    def __init__(self, answer: str) -> None:
+        self.answer = answer
+        self.complete_calls = 0
+        self.stream_calls = 0
+
+    async def complete(self, messages: list[dict[str, str]]) -> str:
+        assert messages
+        self.complete_calls += 1
+        return self.answer
+
+    async def stream(self, messages: list[dict[str, str]]):
+        assert messages
+        self.stream_calls += 1
+        for token in self.answer.split("|"):
+            yield token
+
+
+@pytest.mark.asyncio
+async def test_low_evidence_returns_uncertainty_without_model_call():
+    model = FakeModel("不应被调用")
+    generator = EvidenceBoundGenerator(
+        model,
+        EvidencePolicy(
+            min_contexts=1,
+            uncertainty_message="当前知识库证据不足，暂不作答。",
+        ),
+    )
+
+    answer = await generator.generate("未知问题", _retrieval([]))
+
+    assert answer.status == "insufficient_evidence"
+    assert answer.text == "当前知识库证据不足，暂不作答。"
+    assert answer.citations == []
+    assert model.complete_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_generation_keeps_only_retrieved_citations():
+    model = FakeModel("请进入员工门户 [doc_1:p2:chunk_1] [fake:p1:x]")
+    generator = EvidenceBoundGenerator(model)
+
+    answer = await generator.generate("如何重置密码", _retrieval([_context()]))
+
+    assert answer.status == "answered"
+    assert "fake:p1:x" not in answer.text
+    assert [citation.citation_id for citation in answer.citations] == [
+        "doc_1:p2:chunk_1"
+    ]
+
+
+class FakeRetriever:
+    async def retrieve(self, query, scope, *, top_k=5):
+        assert query == "如何重置密码"
+        assert scope.namespace == "tenant-a/kb-hr"
+        assert top_k == 5
+        return _retrieval([_context()])
+
+
+def test_sse_stream_ends_with_structured_final_citation_payload():
+    model = FakeModel("请进入|员工门户 [doc_1:p2:chunk_1]| [fake:p1:x]")
+    service = EvidenceBoundGenerator(model, retriever=FakeRetriever())
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_chat_service] = lambda: service
+    client = TestClient(app)
+
+    with client.stream(
+        "POST",
+        "/api/chatpro/v1/chat/stream",
+        json={
+            "query": "如何重置密码",
+            "tenant_id": "tenant-a",
+            "knowledge_base_id": "kb-hr",
+        },
+    ) as response:
+        body = "".join(response.iter_text())
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert "event: token" in body
+    assert "event: final" in body
+    assert "doc_1:p2:chunk_1" in body
+    assert "fake:p1:x" not in body.split("event: final", maxsplit=1)[1]

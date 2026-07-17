@@ -1,0 +1,32 @@
+"""Evidence-bound answer and SSE event models."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from chatchat_pro.domain.retrieval import Citation
+
+
+class GeneratedAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["answered", "insufficient_evidence", "validation_failed"]
+    text: str
+    citations: list[Citation] = Field(default_factory=list)
+    evidence_score: float = 0.0
+
+
+class TokenEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["token"] = "token"
+    delta: str
+
+
+class FinalEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["final"] = "final"
+    answer: GeneratedAnswer

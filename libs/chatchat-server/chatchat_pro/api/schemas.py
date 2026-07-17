@@ -30,3 +30,10 @@ class SafeConfigResponse(StrictResponse):
     trace_backend: str
     credentials: dict[str, bool]
     optional_services: dict[str, bool]
+
+
+class ChatStreamRequest(StrictResponse):
+    query: str
+    tenant_id: str
+    knowledge_base_id: str
+    top_k: int = 5

@@ -21,3 +21,6 @@
 - M4 factual/exact/semantic/multi-hop query routing, tenant-scoped BM25 and
   cosine-vector retrieval, Multi-Query/HyDE expansion, weighted RRF, API
   reranking with failure fallback, deduplication and citation-aware budgets.
+- M5 evidence-only prompt, retrieved-context citation validator, low-evidence
+  response policy and `/api/chatpro/v1/chat/stream` SSE token/final events with
+  a typed final citation payload.
