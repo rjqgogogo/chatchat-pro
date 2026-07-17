@@ -30,3 +30,6 @@
 - M7 versioned 120-question Chinese QA dataset, measured retrieval/citation/
   refusal metrics, deterministic before/after runner, optional generation judge
   interface, JSONL spans and a lazy Langfuse adapter.
+- M8 Windows local-lite runtime factory, OpenAI-compatible chat/embedding clients,
+  FAISS retrieval, deterministic smoke fallbacks, authenticated upload/retrieve
+  APIs, one-command scripts, architecture/API/interview docs and demo screenshot.

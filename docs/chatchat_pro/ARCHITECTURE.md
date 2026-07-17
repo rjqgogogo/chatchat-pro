@@ -1,0 +1,53 @@
+# ChatChat Pro architecture
+
+ChatChat Pro is an extension package under
+`libs/chatchat-server/chatchat_pro/`. It keeps upstream routes and services
+available while mounting a separate `/api/chatpro/v1` boundary.
+
+```mermaid
+flowchart LR
+    Client["Windows demo / API client"] --> Auth["JWT or API-key adapter"]
+    Auth --> API["FastAPI /api/chatpro/v1"]
+    API --> Ingest["Parser registry and structure chunker"]
+    Ingest --> Plan["SHA-256 incremental planner"]
+    Plan --> Cache["Tenant-scoped embedding cache"]
+    Plan --> SQLite["SQLite metadata and keyword rows"]
+    Plan --> Vector["Vector adapter: local cosine / FAISS profile"]
+    API --> Router["Query router and Multi-Query / HyDE"]
+    Router --> BM25["BM25"]
+    Router --> Vector
+    BM25 --> RRF["Weighted RRF and rerank"]
+    Vector --> RRF
+    RRF --> Budget["Dedup and context budget"]
+    Budget --> Generate["Evidence-only generation"]
+    Generate --> Validate["Citation validator"]
+    Validate --> SSE["Token events and typed final payload"]
+    API --> Audit["JSONL audit"]
+    API --> Trace["JSONL spans / Langfuse adapter"]
+```
+
+## Local-lite defaults
+
+| Concern | Default | Optional adapter |
+| --- | --- | --- |
+| Chat | remote OpenAI-compatible API | deterministic evidence model for smoke |
+| Embedding | remote OpenAI-compatible API | deterministic CPU hash embedding |
+| Metadata | SQLite | PostgreSQL port |
+| Vector | local cosine rows, FAISS profile | Chroma or Milvus port |
+| Parsing | PyMuPDF, Markdown, TXT, DOCX | MinerU and OCR service |
+| Rerank | RRF, remote rerank API | BGE-compatible service |
+| Trace | JSONL | Langfuse |
+
+PostgreSQL, Redis, Milvus, MinerU and Langfuse are represented by typed ports or
+lazy adapters. Their service provisioning belongs to the later M9 goal.
+
+## Local API screenshot
+
+![Local Swagger routes](images/local_swagger.png)
+
+## Isolation boundary
+
+The authenticated identity supplies `tenant_id`; knowledge-base membership
+supplies the allowed role. Index rows, embedding-cache keys, BM25/vector search,
+citations, audit events and trace spans all carry the exact
+`tenant_id/knowledge_base_id` namespace.

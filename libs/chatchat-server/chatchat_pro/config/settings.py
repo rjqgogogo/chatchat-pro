@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,9 +24,18 @@ class ChatProSettings(BaseSettings):
     env: str = "development"
     profile: Literal["local-lite", "full"] = "local-lite"
 
-    llm_base_url: str = ""
-    llm_api_key: SecretStr = SecretStr("")
-    chat_model: str = ""
+    llm_base_url: str = Field(
+        default="",
+        validation_alias=AliasChoices("CHATPRO_LLM_BASE_URL", "DEEPSEEK_BASE_URL"),
+    )
+    llm_api_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("CHATPRO_LLM_API_KEY", "DEEPSEEK_API_KEY"),
+    )
+    chat_model: str = Field(
+        default="",
+        validation_alias=AliasChoices("CHATPRO_CHAT_MODEL", "DEEPSEEK_MODEL"),
+    )
     embedding_base_url: str = ""
     embedding_api_key: SecretStr = SecretStr("")
     embedding_model: str = ""
@@ -44,6 +53,13 @@ class ChatProSettings(BaseSettings):
     mineru_endpoint: str = ""
     jwt_secret: SecretStr = SecretStr("")
     access_token_minutes: int = 60
+    force_local_embedding: bool = False
+    force_local_chat: bool = False
+    server_host: str = "127.0.0.1"
+    server_port: int = 7861
+    demo_tenant_id: str = "local"
+    demo_user_id: str = "demo"
+    demo_knowledge_base_id: str = "demo"
 
     def safe_dump(self) -> dict[str, object]:
         """Return operational settings with credentials reduced to booleans."""

@@ -1,5 +1,6 @@
 # Python 3.11 local-lite dependencies. Heavy upstream UI/model extras are opt-in.
 click>=8.1,<9
+faiss-cpu==1.7.4
 fastapi==0.109.2
 httpx==0.27.2
 loguru>=0.7.2,<0.8

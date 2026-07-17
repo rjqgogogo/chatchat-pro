@@ -37,3 +37,15 @@ class ChatStreamRequest(StrictResponse):
     tenant_id: str
     knowledge_base_id: str
     top_k: int = 5
+
+
+class RetrievalRequest(ChatStreamRequest):
+    pass
+
+
+class UploadDocumentResponse(StrictResponse):
+    document_id: str
+    source: str
+    chunks: int
+    operation_counts: dict[str, int]
+    embedded_chunks: int

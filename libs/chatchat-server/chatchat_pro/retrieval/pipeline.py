@@ -28,6 +28,12 @@ class QueryExpander(Protocol):
     async def expand(self, query: str, include_hyde: bool) -> list[str]: ...
 
 
+class VectorSearch(Protocol):
+    async def search(
+        self, query: str, scope: RetrievalScope, *, limit: int
+    ) -> list[RetrievalCandidate]: ...
+
+
 class HybridRetrievalPipeline:
     def __init__(
         self,
@@ -35,6 +41,7 @@ class HybridRetrievalPipeline:
         embedder: QueryEmbedder,
         *,
         embedding_model: str,
+        vector_retriever: VectorSearch | None = None,
         router: QueryRouter | None = None,
         reranker: Reranker | None = None,
         expander: QueryExpander | None = None,
@@ -46,7 +53,9 @@ class HybridRetrievalPipeline:
     ) -> None:
         self.router = router or QueryRouter()
         self.bm25 = BM25Retriever(store)
-        self.vector = VectorRetriever(store, embedder, embedding_model=embedding_model)
+        self.vector = vector_retriever or VectorRetriever(
+            store, embedder, embedding_model=embedding_model
+        )
         self.reranker = reranker
         self.expander = expander or RuleBasedQueryExpander()
         self.enable_multi_query = enable_multi_query

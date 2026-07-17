@@ -36,6 +36,10 @@ def run_doctor() -> dict[str, object]:
         Check("python", python_ok, platform.python_version()),
         _module_check("chatchat.server.knowledge_base"),
         _module_check("chatchat.server.chat"),
+        _module_check("fastapi"),
+        _module_check("pydantic"),
+        _module_check("fitz"),
+        _module_check("faiss"),
     ]
     try:
         upstream_version = importlib.metadata.version("langchain-chatchat")
@@ -45,9 +49,13 @@ def run_doctor() -> dict[str, object]:
     else:
         checks.append(Check("editable-install", True, upstream_version))
 
+    from chatchat_pro.config.settings import ChatProSettings
+
+    settings = ChatProSettings()
     return {
         "service": "ChatChat Pro",
-        "profile": "import-only",
+        "profile": settings.profile,
         "ok": all(check.ok for check in checks if check.required),
         "checks": [asdict(check) for check in checks],
+        "config": settings.safe_dump(),
     }

@@ -1,3 +1,75 @@
+# ChatChat Pro（Windows 本机版）
+
+ChatChat Pro 是在
+[`chatchat-space/Langchain-Chatchat`](https://github.com/chatchat-space/Langchain-Chatchat)
+0.3.x 源码之上的企业 RAG 二次开发。仓库保留上游 Apache-2.0 许可证、
+`upstream` 远端及原有 Chat/Agent/知识库/File RAG/WebUI 能力；个人新增代码集中在
+[`libs/chatchat-server/chatchat_pro`](libs/chatchat-server/chatchat_pro)。本目标只覆盖
+Windows 本机开发、测试、评测和演示，VPS/Nginx/TLS/公网部署留给后续 M9。
+
+## 个人新增模块
+
+- PyMuPDF、Markdown、TXT、DOCX 规范化解析，MinerU/OCR 适配器，结构感知父子分块；
+- 文档/chunk SHA-256、增量 create/update/delete/unchanged、事务回滚与 embedding cache；
+- tenant/knowledge-base 隔离 BM25 + vector、Query Router、Multi-Query/HyDE、RRF、
+  rerank fallback、去重与上下文预算；
+- 证据约束生成、引用白名单校验、低证据结果及结构化 SSE；
+- JWT/API-key、owner/editor/viewer RBAC、JSONL 审计；
+- 120 条中文 QA、Hit@K/Recall@K/MRR/引用准确率/拒答准确率、JSONL/Langfuse tracing。
+
+详见[架构图](docs/chatchat_pro/ARCHITECTURE.md)、
+[API 示例](docs/chatchat_pro/API_EXAMPLES.md)和
+[面试说明](docs/chatchat_pro/INTERVIEW_NOTES.md)。
+
+## 五分钟本机运行
+
+要求 Windows 与 Python 3.11。`.env.chatpro` 仅保存在本机；可从
+`.env.chatpro.example` 复制并填写 OpenAI-compatible chat/embedding/rerank 配置。
+
+```powershell
+.\scripts\init_chatpro_local.ps1
+.\scripts\start_chatpro_local.ps1
+# 新终端：
+.\scripts\check_chatpro_health.ps1
+.\scripts\demo_chatpro_local.ps1
+```
+
+不调用远程模型的完整启动、上传、检索 smoke test：
+
+```powershell
+.\scripts\smoke_chatpro_local.ps1
+```
+
+Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
+`data/chatpro/`；公开示例由初始化脚本生成。
+
+![ChatChat Pro local Swagger](docs/chatchat_pro/images/local_swagger.png)
+
+## 测试与指标复现
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest libs/chatchat-server/tests/chatchat_pro -q
+.\.venv\Scripts\python.exe -m ruff check libs/chatchat-server/chatchat_pro libs/chatchat-server/tests/chatchat_pro
+.\scripts\run_chatpro_benchmark.ps1
+```
+
+[`qa_v1`](benchmarks/datasets/qa_v1.jsonl) 含 120 条公开中文问题。最新提交的
+[`summary.json`](benchmarks/runs/20260718-023131/summary.json) 在 top-5 下测得：
+
+| 系统 | Hit@K | Recall@K | MRR | 引用准确率 | 拒答准确率 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| upstream-style keyword baseline | 0.9000 | 0.9000 | 0.9000 | 1.0000 | 0.9000 |
+| ChatChat Pro | 0.9000 | 0.9583 | 0.9583 | 1.0000 | 0.9583 |
+
+数字由脚本从逐题
+[`raw.jsonl`](benchmarks/runs/20260718-023131/raw.jsonl) 计算；模型/策略/top-k/Git
+commit 记录在 summary 中，错误类别见
+[`benchmarks/reports/error_analysis.md`](benchmarks/reports/error_analysis.md)。
+
+## 上游项目原始说明
+
+以下内容保留上游项目介绍与归属信息。
+
 ![](docs/img/logo-long-chatchat-trans-v2.png)
 <a href="https://trendshift.io/repositories/329" target="_blank"><img src="https://trendshift.io/api/badge/repositories/329" alt="chatchat-space%2FLangchain-Chatchat | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
 
