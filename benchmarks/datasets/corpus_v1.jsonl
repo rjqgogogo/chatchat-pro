@@ -1,0 +1,27 @@
+{"document_id": "doc_001", "chunk_id": "chunk_001", "citation_id": "doc_001:p1:chunk_001", "title": "账号密码", "text": "账号密码制度。密码重置：员工可在门户安全设置中重置密码，验证码有效期为十分钟。", "source": "demo/账号密码.md", "page": 1}
+{"document_id": "doc_002", "chunk_id": "chunk_002", "citation_id": "doc_002:p1:chunk_002", "title": "差旅报销", "text": "差旅报销制度。报销时限：差旅结束后十五个自然日内提交报销，发票需清晰完整。", "source": "demo/差旅报销.md", "page": 1}
+{"document_id": "doc_003", "chunk_id": "chunk_003", "citation_id": "doc_003:p1:chunk_003", "title": "采购审批", "text": "采购审批制度。采购额度：单笔采购超过五万元时需要部门负责人和财务负责人共同审批。", "source": "demo/采购审批.md", "page": 1}
+{"document_id": "doc_004", "chunk_id": "chunk_004", "citation_id": "doc_004:p1:chunk_004", "title": "年假制度", "text": "年假制度制度。年假结转：未休年假最多结转五天，结转假期须在次年三月底前使用。", "source": "demo/年假制度.md", "page": 1}
+{"document_id": "doc_005", "chunk_id": "chunk_005", "citation_id": "doc_005:p1:chunk_005", "title": "服务发布", "text": "服务发布制度。发布窗口：生产发布窗口为每周二和周四二十点，紧急发布需值班经理批准。", "source": "demo/服务发布.md", "page": 1}
+{"document_id": "doc_006", "chunk_id": "chunk_006", "citation_id": "doc_006:p1:chunk_006", "title": "数据备份", "text": "数据备份制度。备份保留：业务数据库每日全量备份，备份文件保留三十天并每季度恢复演练。", "source": "demo/数据备份.md", "page": 1}
+{"document_id": "doc_007", "chunk_id": "chunk_007", "citation_id": "doc_007:p1:chunk_007", "title": "故障响应", "text": "故障响应制度。响应等级：一级故障五分钟内响应，二级故障十五分钟内响应。", "source": "demo/故障响应.md", "page": 1}
+{"document_id": "doc_008", "chunk_id": "chunk_008", "citation_id": "doc_008:p1:chunk_008", "title": "访问权限", "text": "访问权限制度。权限复核：系统权限每季度复核一次，离职账号应在四小时内停用。", "source": "demo/访问权限.md", "page": 1}
+{"document_id": "doc_009", "chunk_id": "chunk_009", "citation_id": "doc_009:p1:chunk_009", "title": "合同归档", "text": "合同归档制度。合同期限：已签署合同由法务归档，纸质原件和电子扫描件至少保存十年。", "source": "demo/合同归档.md", "page": 1}
+{"document_id": "doc_010", "chunk_id": "chunk_010", "citation_id": "doc_010:p1:chunk_010", "title": "客户工单", "text": "客户工单制度。工单升级：客户工单超过二十四小时未解决时自动升级给服务经理。", "source": "demo/客户工单.md", "page": 1}
+{"document_id": "doc_011", "chunk_id": "chunk_011", "citation_id": "doc_011:p1:chunk_011", "title": "资产领用", "text": "资产领用制度。资产登记：领用电脑前需完成资产登记，归还时由管理员核验序列号。", "source": "demo/资产领用.md", "page": 1}
+{"document_id": "doc_012", "chunk_id": "chunk_012", "citation_id": "doc_012:p1:chunk_012", "title": "会议室", "text": "会议室制度。会议取消：会议开始前两小时可自行取消，逾期取消计入月度使用统计。", "source": "demo/会议室.md", "page": 1}
+{"document_id": "doc_013", "chunk_id": "chunk_013", "citation_id": "doc_013:p1:chunk_013", "title": "代码评审", "text": "代码评审制度。合并要求：主分支合并至少需要两名评审人通过且持续集成检查成功。", "source": "demo/代码评审.md", "page": 1}
+{"document_id": "doc_014", "chunk_id": "chunk_014", "citation_id": "doc_014:p1:chunk_014", "title": "漏洞管理", "text": "漏洞管理制度。修复期限：高危漏洞七天内修复，中危漏洞三十天内修复。", "source": "demo/漏洞管理.md", "page": 1}
+{"document_id": "doc_015", "chunk_id": "chunk_015", "citation_id": "doc_015:p1:chunk_015", "title": "日志留存", "text": "日志留存制度。审计日志：核心系统审计日志在线保留一百八十天，归档保留三年。", "source": "demo/日志留存.md", "page": 1}
+{"document_id": "doc_016", "chunk_id": "chunk_016", "citation_id": "doc_016:p1:chunk_016", "title": "供应商", "text": "供应商制度。供应商复评：关键供应商每年复评一次，评分低于七十分时暂停新增采购。", "source": "demo/供应商.md", "page": 1}
+{"document_id": "doc_017", "chunk_id": "chunk_017", "citation_id": "doc_017:p1:chunk_017", "title": "培训考试", "text": "培训考试制度。考试补考：入职培训考试低于八十分需在七个工作日内完成一次补考。", "source": "demo/培训考试.md", "page": 1}
+{"document_id": "doc_018", "chunk_id": "chunk_018", "citation_id": "doc_018:p1:chunk_018", "title": "远程办公", "text": "远程办公制度。远程申请：远程办公需提前一个工作日申请并通过企业 VPN 访问内部系统。", "source": "demo/远程办公.md", "page": 1}
+{"document_id": "doc_019", "chunk_id": "chunk_019", "citation_id": "doc_019:p1:chunk_019", "title": "证书管理", "text": "证书管理制度。证书续期：公网证书到期前三十天触发续期任务，到期前七天再次告警。", "source": "demo/证书管理.md", "page": 1}
+{"document_id": "doc_020", "chunk_id": "chunk_020", "citation_id": "doc_020:p1:chunk_020", "title": "容量管理", "text": "容量管理制度。容量阈值：磁盘使用率达到百分之八十时告警，达到百分之九十时禁止扩容外操作。", "source": "demo/容量管理.md", "page": 1}
+{"document_id": "doc_021", "chunk_id": "chunk_021", "citation_id": "doc_021:p1:chunk_021", "title": "发布回滚", "text": "发布回滚制度。回滚条件：发布后错误率连续五分钟超过百分之一时执行自动回滚。", "source": "demo/发布回滚.md", "page": 1}
+{"document_id": "doc_022", "chunk_id": "chunk_022", "citation_id": "doc_022:p1:chunk_022", "title": "隐私请求", "text": "隐私请求制度。删除请求：用户数据删除请求需在三十日内完成并保留处理记录。", "source": "demo/隐私请求.md", "page": 1}
+{"document_id": "doc_023", "chunk_id": "chunk_023", "citation_id": "doc_023:p1:chunk_023", "title": "发票管理", "text": "发票管理制度。发票验真：金额超过一千元的增值税发票必须通过税务平台验真。", "source": "demo/发票管理.md", "page": 1}
+{"document_id": "doc_024", "chunk_id": "chunk_024", "citation_id": "doc_024:p1:chunk_024", "title": "招聘面试", "text": "招聘面试制度。面试反馈：面试官应在面试结束后二十四小时内提交结构化反馈。", "source": "demo/招聘面试.md", "page": 1}
+{"document_id": "doc_025", "chunk_id": "chunk_025", "citation_id": "doc_025:p1:chunk_025", "title": "机房访问", "text": "机房访问制度。访客陪同：外部访客进入机房需安全负责人批准并由内部员工全程陪同。", "source": "demo/机房访问.md", "page": 1}
+{"document_id": "doc_026", "chunk_id": "chunk_026", "citation_id": "doc_026:p1:chunk_026", "title": "密钥轮换", "text": "密钥轮换制度。轮换周期：生产环境访问密钥每九十天轮换一次，旧密钥保留七天过渡期。", "source": "demo/密钥轮换.md", "page": 1}
+{"document_id": "doc_027", "chunk_id": "chunk_027", "citation_id": "doc_027:p1:chunk_027", "title": "知识库", "text": "知识库制度。文档复审：知识库文档每半年复审一次，过期内容由负责人标记并下线。", "source": "demo/知识库.md", "page": 1}

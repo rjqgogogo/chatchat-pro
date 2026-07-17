@@ -27,3 +27,6 @@
 - M6 tenant/user/knowledge-base membership models, owner/editor/viewer RBAC,
   signed JWT and hashed API-key adapters, authenticated chat namespace checks,
   and credential-redacting JSONL audit events.
+- M7 versioned 120-question Chinese QA dataset, measured retrieval/citation/
+  refusal metrics, deterministic before/after runner, optional generation judge
+  interface, JSONL spans and a lazy Langfuse adapter.
