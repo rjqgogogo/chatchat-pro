@@ -54,7 +54,7 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 ```
 
 [`qa_v1`](benchmarks/datasets/qa_v1.jsonl) 含 120 条公开中文问题。最新提交的
-[`summary.json`](benchmarks/runs/20260718-023131/summary.json) 在 top-5 下测得：
+[`summary.json`](benchmarks/runs/20260718-030147/summary.json) 在 top-5 下测得：
 
 | 系统 | Hit@K | Recall@K | MRR | 引用准确率 | 拒答准确率 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -62,7 +62,7 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 | ChatChat Pro | 0.9000 | 0.9583 | 0.9583 | 1.0000 | 0.9583 |
 
 数字由脚本从逐题
-[`raw.jsonl`](benchmarks/runs/20260718-023131/raw.jsonl) 计算；模型/策略/top-k/Git
+[`raw.jsonl`](benchmarks/runs/20260718-030147/raw.jsonl) 计算；模型/策略/top-k/Git
 commit 记录在 summary 中，错误类别见
 [`benchmarks/reports/error_analysis.md`](benchmarks/reports/error_analysis.md)。
 本机与外部 profile 的测试边界见
