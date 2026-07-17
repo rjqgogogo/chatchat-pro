@@ -24,3 +24,6 @@
 - M5 evidence-only prompt, retrieved-context citation validator, low-evidence
   response policy and `/api/chatpro/v1/chat/stream` SSE token/final events with
   a typed final citation payload.
+- M6 tenant/user/knowledge-base membership models, owner/editor/viewer RBAC,
+  signed JWT and hashed API-key adapters, authenticated chat namespace checks,
+  and credential-redacting JSONL audit events.

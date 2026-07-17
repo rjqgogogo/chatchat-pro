@@ -6,7 +6,13 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from chatchat_pro.api.router import get_chat_service, router
+from chatchat_pro.api.router import (
+    get_audit_logger,
+    get_authorizer,
+    get_chat_service,
+    get_identity,
+    router,
+)
 from chatchat_pro.domain.retrieval import (
     Citation,
     QueryStrategy,
@@ -14,6 +20,7 @@ from chatchat_pro.domain.retrieval import (
     RetrievalContext,
     RetrievalResult,
 )
+from chatchat_pro.domain.tenancy import Identity
 from chatchat_pro.generation.citations import CitationValidationError, CitationValidator
 from chatchat_pro.generation.prompt import build_evidence_prompt
 from chatchat_pro.generation.service import EvidenceBoundGenerator, EvidencePolicy
@@ -136,6 +143,20 @@ def test_sse_stream_ends_with_structured_final_citation_payload():
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_chat_service] = lambda: service
+    app.dependency_overrides[get_identity] = lambda: Identity(
+        tenant_id="tenant-a", user_id="viewer", auth_method="jwt"
+    )
+
+    class AllowAll:
+        def require(self, identity, knowledge_base_id, action):
+            return None
+
+    class NoopAudit:
+        async def record(self, **event):
+            return None
+
+    app.dependency_overrides[get_authorizer] = AllowAll
+    app.dependency_overrides[get_audit_logger] = NoopAudit
     client = TestClient(app)
 
     with client.stream(
