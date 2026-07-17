@@ -33,3 +33,6 @@
 - M8 Windows local-lite runtime factory, OpenAI-compatible chat/embedding clients,
   FAISS retrieval, deterministic smoke fallbacks, authenticated upload/retrieve
   APIs, one-command scripts, architecture/API/interview docs and demo screenshot.
+- The default Windows test collection now runs deterministic upstream MCP/import
+  units plus every ChatChat Pro local integration; external model/database suites
+  remain explicitly opt-in with `CHATPRO_RUN_UPSTREAM_EXTERNAL=1`.

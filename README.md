@@ -65,6 +65,8 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 [`raw.jsonl`](benchmarks/runs/20260718-023131/raw.jsonl) 计算；模型/策略/top-k/Git
 commit 记录在 summary 中，错误类别见
 [`benchmarks/reports/error_analysis.md`](benchmarks/reports/error_analysis.md)。
+本机与外部 profile 的测试边界见
+[`docs/chatchat_pro/TESTING.md`](docs/chatchat_pro/TESTING.md)。
 
 ## 上游项目原始说明
 
