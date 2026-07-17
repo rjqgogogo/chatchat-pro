@@ -18,3 +18,6 @@
 - M3 SHA-256 document/chunk fingerprints, create/update/delete/unchanged planner,
   tenant-scoped SQLite metadata/keyword/vector store, transactional rollback,
   and model-aware persistent embedding cache.
+- M4 factual/exact/semantic/multi-hop query routing, tenant-scoped BM25 and
+  cosine-vector retrieval, Multi-Query/HyDE expansion, weighted RRF, API
+  reranking with failure fallback, deduplication and citation-aware budgets.

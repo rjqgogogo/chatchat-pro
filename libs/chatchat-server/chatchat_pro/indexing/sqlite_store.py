@@ -208,6 +208,24 @@ class SQLiteIndexStore:
             ).fetchall()
         return [row["chunk_id"] for row in rows]
 
+    def search_chunks(self, namespace: str) -> list[StoredChunk]:
+        """Load only one exact namespace for keyword/vector retrieval."""
+
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT fingerprint, vector, payload FROM chunks "
+                "WHERE namespace = ? ORDER BY chunk_id",
+                (namespace,),
+            ).fetchall()
+        return [
+            StoredChunk(
+                chunk=DocumentChunk.model_validate_json(row["payload"]),
+                fingerprint=row["fingerprint"],
+                vector=json.loads(row["vector"]),
+            )
+            for row in rows
+        ]
+
     def embedding_cache_size(self) -> int:
         with self._connect() as connection:
             row = connection.execute(
