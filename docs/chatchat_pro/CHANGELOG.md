@@ -12,3 +12,6 @@
 - M1 typed `CHATPRO_*` settings, secret-free configuration projection,
   dependency ports, and versioned `/api/chatpro/v1` health/config routes mounted
   into the upstream FastAPI application.
+- M2 canonical document model, PyMuPDF/Markdown/TXT/DOCX parsers, MinerU and OCR
+  adapters, structured parser errors, and deterministic structure-aware
+  parent/child chunks with page citations.
