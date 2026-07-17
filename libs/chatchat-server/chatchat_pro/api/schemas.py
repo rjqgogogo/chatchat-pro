@@ -1,0 +1,32 @@
+"""Stable public schemas for the versioned API."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+
+class StrictResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class HealthResponse(StrictResponse):
+    service: Literal["ChatChat Pro"] = "ChatChat Pro"
+    status: Literal["ok", "degraded"]
+    api_version: Literal["v1"] = "v1"
+    profile: str
+    components: dict[str, str]
+
+
+class SafeConfigResponse(StrictResponse):
+    env: str
+    profile: str
+    chat_model: str
+    embedding_model: str
+    rerank_model: str
+    database_backend: str
+    vector_backend: str
+    trace_backend: str
+    credentials: dict[str, bool]
+    optional_services: dict[str, bool]

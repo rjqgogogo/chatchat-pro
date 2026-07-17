@@ -18,6 +18,7 @@ from chatchat.server.api_server.server_routes import server_router
 from chatchat.server.api_server.tool_routes import tool_router
 from chatchat.server.chat.completion import completion
 from chatchat.server.utils import MakeFastAPIOffline
+from chatchat_pro.api import router as chatpro_router
 
 
 def create_app(run_mode: str = None):
@@ -45,6 +46,7 @@ def create_app(run_mode: str = None):
     app.include_router(openai_router)
     app.include_router(server_router)
     app.include_router(mcp_router)
+    app.include_router(chatpro_router)
 
     # 其它接口
     app.post(

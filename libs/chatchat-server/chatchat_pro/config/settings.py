@@ -1,0 +1,78 @@
+"""Local-first settings with an explicit secret-free public projection."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ChatProSettings(BaseSettings):
+    """Settings read from ``CHATPRO_*`` variables and the local env file."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="CHATPRO_",
+        env_file=".env.chatpro",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    env: str = "development"
+    profile: Literal["local-lite", "full"] = "local-lite"
+
+    llm_base_url: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+    chat_model: str = ""
+    embedding_base_url: str = ""
+    embedding_api_key: SecretStr = SecretStr("")
+    embedding_model: str = ""
+    rerank_base_url: str = ""
+    rerank_api_key: SecretStr = SecretStr("")
+    rerank_model: str = ""
+
+    database_url: str = "sqlite:///./data/chatpro.db"
+    vector_backend: Literal["faiss", "chroma", "milvus", "memory"] = "faiss"
+    data_dir: Path = Path("./data/chatpro")
+    trace_backend: Literal["jsonl", "langfuse", "none"] = "jsonl"
+
+    redis_url: str = ""
+    milvus_uri: str = ""
+    mineru_endpoint: str = ""
+    jwt_secret: SecretStr = SecretStr("")
+    access_token_minutes: int = 60
+
+    def safe_dump(self) -> dict[str, object]:
+        """Return operational settings with credentials reduced to booleans."""
+
+        return {
+            "env": self.env,
+            "profile": self.profile,
+            "chat_model": self.chat_model,
+            "embedding_model": self.embedding_model,
+            "rerank_model": self.rerank_model,
+            "database_backend": self.database_url.split(":", maxsplit=1)[0],
+            "vector_backend": self.vector_backend,
+            "trace_backend": self.trace_backend,
+            "credentials": {
+                "llm": bool(self.llm_api_key.get_secret_value()),
+                "embedding": bool(self.embedding_api_key.get_secret_value()),
+                "rerank": bool(self.rerank_api_key.get_secret_value()),
+                "jwt": bool(self.jwt_secret.get_secret_value()),
+            },
+            "optional_services": {
+                "redis": bool(self.redis_url),
+                "milvus": bool(self.milvus_uri),
+                "mineru": bool(self.mineru_endpoint),
+            },
+        }
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> ChatProSettings:
+    """Load settings once per process."""
+
+    return ChatProSettings()
