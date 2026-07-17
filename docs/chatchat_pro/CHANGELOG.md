@@ -15,3 +15,6 @@
 - M2 canonical document model, PyMuPDF/Markdown/TXT/DOCX parsers, MinerU and OCR
   adapters, structured parser errors, and deterministic structure-aware
   parent/child chunks with page citations.
+- M3 SHA-256 document/chunk fingerprints, create/update/delete/unchanged planner,
+  tenant-scoped SQLite metadata/keyword/vector store, transactional rollback,
+  and model-aware persistent embedding cache.
