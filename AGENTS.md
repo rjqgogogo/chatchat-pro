@@ -21,6 +21,9 @@ milestone and keep the repository runnable after every milestone.
 - The default local profile must run without a local LLM or large GPU:
   OpenAI-compatible remote chat/embedding/rerank APIs + SQLite/FAISS are the
   baseline. PostgreSQL, Redis, Milvus, MinerU and Langfuse are opt-in profiles.
+- The current goal is local-first. Complete the Windows implementation,
+  automated tests, benchmark and local demo before doing any VPS, Nginx, TLS or
+  public deployment work. VPS deployment belongs to a later goal.
 - Never commit API keys, passwords, tokens, private documents, model weights,
   generated indexes, `.env`, `.venv`, or runtime data.
 - Every feature needs unit tests. Retrieval or quality claims need a reproducible
@@ -58,4 +61,3 @@ Use small phase commits, for example:
 - `feat: add incremental indexing and embedding cache`
 - `feat: add evaluation and tracing`
 - `docs: add deployment and benchmark evidence`
-

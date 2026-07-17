@@ -15,7 +15,7 @@ The product supports:
 5. Source/page/chunk citations and evidence-bound answers.
 6. Tenant, role and knowledge-base isolation.
 7. Offline retrieval/generation evaluation and Langfuse-compatible tracing.
-8. A local-lite profile and a VPS full profile.
+8. A complete Windows local profile; VPS deployment is a deferred follow-up.
 
 ## 2. Target architecture
 
@@ -50,17 +50,11 @@ chat routes and configuration. Avoid a broad rewrite of upstream code.
 - In-process BM25
 - File-based cache and JSONL traces
 
-### vps-full
+### Deferred VPS profile (outside the current goal)
 
-- Ubuntu 22.04/24.04
-- Docker Compose
-- ChatChat Pro API
-- PostgreSQL
-- Redis
-- Milvus standalone and its required services
-- Optional MinerU parsing service
-- Langfuse Cloud or a separately provisioned Langfuse service
-- Nginx reverse proxy and TLS
+The interfaces for PostgreSQL, Redis, Milvus, MinerU and Langfuse remain part of
+the implementation, but live VPS provisioning, Nginx, TLS and public exposure
+start only after the Windows local goal passes all acceptance criteria.
 
 ## 4. Milestones and acceptance criteria
 
@@ -186,20 +180,26 @@ Acceptance:
 - README claims link to reproducible benchmark artifacts.
 - Failure cases are categorized and included in an error-analysis report.
 
-### M8 - Deployment and portfolio packaging
+### M8 - Windows local demo and portfolio packaging
 
 Deliverables:
 
-- `docker-compose.local.yml` and `docker-compose.vps.yml`.
-- Database migrations, readiness checks and persistent volumes.
-- Nginx example, TLS/environment documentation and backup procedure.
+- One-command Windows local initialization, health check and launch scripts.
+- Local database initialization, readiness checks and reproducible sample data.
+- A local demo using the configured remote model API and FAISS/Chroma.
 - Architecture diagram, API examples, demo screenshots and interview notes.
 
 Acceptance:
 
-- A fresh environment can start from documented commands.
+- A fresh Windows Python 3.11 environment can start from documented commands.
 - Health checks pass and a sample document can be uploaded and queried.
 - Repository contains no secret or private test data.
+
+### M9 - VPS deployment (deferred follow-up goal)
+
+After M0-M8 are complete, a separate goal may add Docker Compose, PostgreSQL,
+Redis, Milvus, MinerU service deployment, Nginx, TLS, backup and a public demo.
+M9 is not part of the current local implementation goal.
 
 ## 5. Benchmark policy
 
@@ -219,8 +219,7 @@ version and git commit in every run.
 
 ## 6. Definition of done
 
-The project is complete when M0-M8 acceptance criteria pass, the local-lite
-profile runs on Windows, the vps-full profile is documented and verified, tests
-and benchmark commands are reproducible, and the README explains both upstream
-capabilities and personal modifications.
-
+The current project goal is complete when M0-M8 acceptance criteria pass, the
+local profile runs end-to-end on Windows, tests and benchmark commands are
+reproducible, and the README explains both upstream capabilities and personal
+modifications. M9 begins only under a later deployment goal.
