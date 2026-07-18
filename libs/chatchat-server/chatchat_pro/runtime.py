@@ -18,7 +18,12 @@ from chatchat_pro.models.openai import (
     HashEmbeddingClient,
     LocalEvidenceChatClient,
     OpenAIChatClient,
-    OpenAIEmbeddingClient,
+)
+from chatchat_pro.models.real import (
+    LocalCrossEncoderReranker,
+    LocalSentenceTransformerEmbedding,
+    OpenAICompatibleEmbedding,
+    OpenAICompatibleReranker,
 )
 from chatchat_pro.observability.tracing import JSONLTracer
 from chatchat_pro.retrieval.faiss import FaissVectorRetriever
@@ -84,13 +89,42 @@ def _model_adapters(settings: ChatProSettings):
         and embedding_key
         and "YOUR_" not in settings.embedding_base_url
     ):
-        embedder = OpenAIEmbeddingClient(
+        embedder = OpenAICompatibleEmbedding(
             settings.embedding_base_url,
             embedding_key,
-            default_model=settings.embedding_model,
+            model=settings.embedding_model,
         )
-    else:
+        embedding_model = settings.embedding_model
+    elif settings.force_local_embedding:
         embedder = HashEmbeddingClient()
+        embedding_model = settings.embedding_model or "deterministic-hash-embedding-v1"
+    else:
+        embedder = LocalSentenceTransformerEmbedding(
+            settings.local_embedding_model,
+            device="cpu",
+            cache_dir=settings.local_model_cache_dir,
+        )
+        embedding_model = settings.local_embedding_model
+    rerank_key = settings.rerank_api_key.get_secret_value()
+    if (
+        not settings.force_local_rerank
+        and settings.rerank_base_url
+        and rerank_key
+        and "YOUR_" not in settings.rerank_base_url
+    ):
+        reranker = OpenAICompatibleReranker(
+            settings.rerank_base_url,
+            settings.rerank_model,
+            api_key=rerank_key,
+        )
+    elif settings.force_local_embedding or settings.force_local_rerank:
+        reranker = None
+    else:
+        reranker = LocalCrossEncoderReranker(
+            settings.local_rerank_model,
+            device="cpu",
+            cache_dir=settings.local_model_cache_dir,
+        )
     llm_key = settings.llm_api_key.get_secret_value()
     if not settings.force_local_chat and settings.llm_base_url and llm_key:
         chat_model = OpenAIChatClient(
@@ -100,15 +134,14 @@ def _model_adapters(settings: ChatProSettings):
         )
     else:
         chat_model = LocalEvidenceChatClient()
-    return embedder, chat_model
+    return embedder, chat_model, reranker, embedding_model
 
 
 def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
     settings = settings or get_settings()
     paths = initialize_local_data(settings)
     store = SQLiteIndexStore(Path(paths["database"]))
-    embedder, chat_model = _model_adapters(settings)
-    embedding_model = settings.embedding_model or "hash-embedding-v1"
+    embedder, chat_model, reranker, embedding_model = _model_adapters(settings)
     indexer = IncrementalIndexer(store, embedder, embedding_model=embedding_model)
     vector_retriever = (
         FaissVectorRetriever(
@@ -124,6 +157,7 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
         embedder,
         embedding_model=embedding_model,
         vector_retriever=vector_retriever,
+        reranker=reranker,
         context_budget_chars=4000,
     )
     chat_service = EvidenceBoundGenerator(chat_model, retriever=retriever)

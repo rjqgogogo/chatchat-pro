@@ -9,6 +9,11 @@
   covering factual, numeric/conditional, cross-section, multi-document,
   paraphrase and refusal cases. The report records measured category counts,
   source coverage, question similarity and corpus/QA SHA-256 values.
+- Lazy local SentenceTransformer/CrossEncoder adapters with CPU model caching,
+  batched OpenAI-compatible embedding/rerank clients, bounded retries and
+  credential-free model errors. The local measured models are
+  `BAAI/bge-small-zh-v1.5` and `cross-encoder/ms-marco-MiniLM-L-6-v2`; hash
+  embeddings remain restricted to explicit smoke tests.
 - A 24-document public `corpus_v2` source catalog with strict manifest schema,
   idempotent checksum downloader, bounded retry/curl fallback, source/license
   metadata, and Git-ignored raw acquisition directory.

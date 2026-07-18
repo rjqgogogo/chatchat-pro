@@ -42,6 +42,10 @@ class ChatProSettings(BaseSettings):
     rerank_base_url: str = ""
     rerank_api_key: SecretStr = SecretStr("")
     rerank_model: str = ""
+    local_embedding_model: str = "BAAI/bge-small-zh-v1.5"
+    local_rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    local_model_cache_dir: Path = Path("./data/chatpro/models")
+    force_local_rerank: bool = False
 
     database_url: str = "sqlite:///./data/chatpro.db"
     vector_backend: Literal["faiss", "chroma", "milvus", "memory"] = "faiss"

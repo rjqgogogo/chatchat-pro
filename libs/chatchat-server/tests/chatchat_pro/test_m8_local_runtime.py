@@ -8,6 +8,12 @@ from fastapi.testclient import TestClient
 from chatchat_pro.config.settings import ChatProSettings
 from chatchat_pro.domain.tenancy import Identity
 from chatchat_pro.models.openai import HashEmbeddingClient, OpenAIEmbeddingClient
+from chatchat_pro.models.real import (
+    LocalCrossEncoderReranker,
+    LocalSentenceTransformerEmbedding,
+    OpenAICompatibleEmbedding,
+    OpenAICompatibleReranker,
+)
 from chatchat_pro.runtime import create_local_app, initialize_local_data
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -142,3 +148,41 @@ def test_windows_local_scripts_and_portfolio_docs_exist():
     ]
 
     assert all((REPO_ROOT / item).is_file() for item in required)
+
+
+def test_runtime_selects_real_models_for_configured_profile(tmp_path):
+    from chatchat_pro.runtime import _model_adapters
+
+    settings = ChatProSettings(
+        _env_file=None,
+        data_dir=tmp_path / "data",
+        embedding_base_url="https://embedding.example/v1",
+        embedding_api_key="embedding-secret",
+        embedding_model="BAAI/bge-m3",
+        rerank_base_url="https://rerank.example/v1",
+        rerank_api_key="rerank-secret",
+        rerank_model="BAAI/bge-reranker-v2-m3",
+        chat_model="test-chat",
+    )
+    embedder, _, reranker, embedding_model = _model_adapters(settings)
+
+    assert isinstance(embedder, OpenAICompatibleEmbedding)
+    assert isinstance(reranker, OpenAICompatibleReranker)
+    assert embedding_model == "BAAI/bge-m3"
+
+
+def test_runtime_local_default_adapters_are_real_and_cpu_bound(tmp_path):
+    from chatchat_pro.runtime import _model_adapters
+
+    settings = ChatProSettings(
+        _env_file=None,
+        data_dir=tmp_path / "data",
+        chat_model="test-chat",
+    )
+    embedder, _, reranker, embedding_model = _model_adapters(settings)
+
+    assert isinstance(embedder, LocalSentenceTransformerEmbedding)
+    assert isinstance(reranker, LocalCrossEncoderReranker)
+    assert embedder.device == "cpu"
+    assert reranker.device == "cpu"
+    assert embedding_model == settings.local_embedding_model
