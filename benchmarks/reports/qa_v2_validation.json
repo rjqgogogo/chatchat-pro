@@ -1,0 +1,62 @@
+{
+  "dataset_version": "qa_v2",
+  "review_status": "local_manual_style_audit_complete",
+  "review_method": "DeepSeek-assisted candidate writing followed by exact evidence-offset validation, category/coverage audit, near-duplicate audit, and manual sample review across all six categories.",
+  "git_commit_at_validation": "0fc4893ef43f8ce9ab9d99a3211e2d5dcd94a54a",
+  "corpus_sha256": "08f285e6bd06d6c75b881dbbdb58d0f707518606d5c5fd48ce5a57cfe82a5a97",
+  "qa_sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608",
+  "total": 150,
+  "category_counts": {
+    "cross_section": 25,
+    "multi_document": 20,
+    "paraphrase": 20,
+    "single_fact": 40,
+    "table_numeric_condition": 25,
+    "unanswerable": 20
+  },
+  "source_coverage_count": 23,
+  "source_coverage_ids": [
+    "arxiv-attention-is-all-you-need",
+    "arxiv-bert",
+    "arxiv-rag",
+    "cisa-zero-trust-maturity-model-v2",
+    "commons-apae-invitation",
+    "commons-sao-roque-letter",
+    "commons-tibagi-chamber-letter",
+    "faiss-readme-1.9.0",
+    "fastapi-readme-0.115.0",
+    "flask-readme-3.1.0",
+    "httpx-readme-0.27.2",
+    "nist-ai-rmf-1.0",
+    "nist-sp-800-160v1r1",
+    "nist-sp-800-207",
+    "nist-sp-800-218",
+    "nist-sp-800-53r5",
+    "nist-sp-800-63b",
+    "owasp-asvs-4.0.3",
+    "pydantic-readme-2.11.1",
+    "pymupdf-readme-1.24.10",
+    "requests-readme-2.32.3",
+    "sqlalchemy-readme-2.0.36",
+    "uvicorn-readme-0.30.6"
+  ],
+  "maximum_question_similarity": 0.6,
+  "full_chunk_fallback_ids": [
+    "qa_v2_043",
+    "qa_v2_071",
+    "qa_v2_109",
+    "qa_v2_110",
+    "qa_v2_111",
+    "qa_v2_112",
+    "qa_v2_113"
+  ],
+  "manual_sample_ids": [
+    "qa_v2_001",
+    "qa_v2_041",
+    "qa_v2_066",
+    "qa_v2_091",
+    "qa_v2_111",
+    "qa_v2_131"
+  ],
+  "validator_issue_count": 0
+}

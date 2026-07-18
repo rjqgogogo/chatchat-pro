@@ -60,3 +60,36 @@ duplicate limits and source coverage. Candidate generation may use an LLM, but
 every accepted item must pass evidence-location validation and a manual style
 review. No `qa_v1` template item or deterministic-hash metric is reused as final
 quality evidence.
+
+The completed `qa_v2` dataset contains 150 items with this measured distribution:
+
+| Category | Count |
+| --- | ---: |
+| `single_fact` | 40 |
+| `table_numeric_condition` | 25 |
+| `cross_section` | 25 |
+| `multi_document` | 20 |
+| `paraphrase` | 20 |
+| `unanswerable` | 20 |
+
+The committed validation report records 23 covered source documents, a maximum
+question trigram similarity of `0.60`, zero validator issues and SHA-256 values
+for both corpus and QA files. Re-run the local audit with:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\validate_chatpro_qa_v2.py
+.\.venv\Scripts\python.exe -m pytest libs\chatchat-server\tests\chatchat_pro\test_qa_v2_validation.py -q
+```
+
+To reproduce the LLM-assisted authoring from the downloader-managed corpus, use
+the configured model without printing its credential. The Windows system curl
+transport is useful when a Python/OpenSSL connection is unstable:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\author_chatpro_qa_v2.py `
+  --transport curl --proxy $env:CHATPRO_LLM_PROXY --batch-size 3
+```
+
+Authoring is resumable through the ignored checkpoint under `benchmarks/work/`.
+The final checked-in QA file is produced only after the validator promotion
+command succeeds.

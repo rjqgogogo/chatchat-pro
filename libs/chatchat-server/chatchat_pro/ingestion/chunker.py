@@ -19,7 +19,7 @@ class StructureAwareChunker:
         self.max_chars = max_chars
         self.overlap_chars = overlap_chars
 
-    def _split(self, text: str) -> list[str]:
+    def split_text(self, text: str) -> list[str]:
         text = normalize_text(text)
         if len(text) <= self.max_chars:
             return [text] if text else []
@@ -78,7 +78,7 @@ class StructureAwareChunker:
                     output.append(current_parent)
                 if element.kind == ElementKind.HEADING:
                     continue
-            for part_index, part in enumerate(self._split(element.text)):
+            for part_index, part in enumerate(self.split_text(element.text)):
                 chunk_id = stable_digest(
                     document.document_id,
                     element.element_id,

@@ -4,6 +4,11 @@
 
 ### Added
 
+- Stable `corpus_v2` chunks with source-id-derived citations and bounded
+  structure-aware references, plus a 150-item manually reviewed `qa_v2` dataset
+  covering factual, numeric/conditional, cross-section, multi-document,
+  paraphrase and refusal cases. The report records measured category counts,
+  source coverage, question similarity and corpus/QA SHA-256 values.
 - A 24-document public `corpus_v2` source catalog with strict manifest schema,
   idempotent checksum downloader, bounded retry/curl fallback, source/license
   metadata, and Git-ignored raw acquisition directory.

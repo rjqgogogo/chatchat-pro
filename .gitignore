@@ -1,5 +1,6 @@
 *.yaml
 *.json
+!benchmarks/reports/qa_v2_validation.json
 *.log
 *.log.*
 *.bak
