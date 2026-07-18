@@ -70,6 +70,7 @@ def test_evidence_prompt_contains_only_numbered_context_and_citation_rules():
     assert "answer_status" in serialized
     assert "allowed_citation_ids" in serialized
     assert "只引用最直接、最精确的一条证据" in serialized
+    assert "只回答问题明确询问的维度" in serialized
 
 
 def test_prompt_v1_v2_are_immutable_and_distinct_from_structured_v3():

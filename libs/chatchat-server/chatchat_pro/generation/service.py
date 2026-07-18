@@ -392,7 +392,10 @@ class EvidenceBoundGenerator:
                 answer, decision, packing, retrieval, timings, request_started
             )
         messages = build_evidence_prompt(
-            query, retrieval.contexts, version=self.prompt_version
+            query,
+            retrieval.contexts,
+            version=self.prompt_version,
+            query_type=retrieval.strategy.query_type.value,
         )
         model_started = time.perf_counter()
         try:
@@ -479,7 +482,10 @@ class EvidenceBoundGenerator:
             }
             return
         messages = build_evidence_prompt(
-            query, retrieval.contexts, version=self.prompt_version
+            query,
+            retrieval.contexts,
+            version=self.prompt_version,
+            query_type=retrieval.strategy.query_type.value,
         )
         tokens: list[str] = []
         model_started = time.perf_counter()

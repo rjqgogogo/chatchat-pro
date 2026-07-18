@@ -44,6 +44,7 @@ from chatchat_pro.generation.prompt import (  # noqa: E402
     PROMPT_V1,
     PROMPT_V2,
     PROMPT_V3,
+    PROMPT_V3_CONCISE,
     PROMPT_V3_MINIMAL,
     is_structured_prompt,
 )
@@ -59,7 +60,13 @@ from chatchat_pro.models.openai import OpenAIChatClient  # noqa: E402
 
 GEMMA_MODEL_ID = "BAAI/bge-reranker-v2-gemma"
 GEMMA_REVISION = "1787044f8b6fb740a9de4557c3a12377f84d9e17"
-PROMPTS = (PROMPT_V1, PROMPT_V2, PROMPT_V3, PROMPT_V3_MINIMAL)
+PROMPTS = (
+    PROMPT_V1,
+    PROMPT_V2,
+    PROMPT_V3,
+    PROMPT_V3_MINIMAL,
+    PROMPT_V3_CONCISE,
+)
 
 
 def _sha256(path: Path) -> str:
@@ -90,7 +97,7 @@ def parse_args() -> argparse.Namespace:
         / "benchmarks/runs/generation-gpu-final-20260718-150147/raw.jsonl"
     ))
     parser.add_argument(
-        "--prompt-version", choices=PROMPTS, default=PROMPT_V3_MINIMAL
+        "--prompt-version", choices=PROMPTS, default=PROMPT_V3_CONCISE
     )
     parser.add_argument(
         "--validator-mode",

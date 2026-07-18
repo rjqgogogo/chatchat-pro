@@ -10,8 +10,13 @@ PROMPT_V1 = "evidence-bound-v1"
 PROMPT_V2 = "evidence-bound-v2-minimal-citations"
 PROMPT_V3 = "evidence-bound-v3-structured-claims"
 PROMPT_V3_MINIMAL = "evidence-bound-v3-structured-minimal-citations"
-PROMPT_VERSION = PROMPT_V3_MINIMAL
-STRUCTURED_PROMPT_VERSIONS = (PROMPT_V3, PROMPT_V3_MINIMAL)
+PROMPT_V3_CONCISE = "evidence-bound-v3-structured-concise-claims"
+PROMPT_VERSION = PROMPT_V3_CONCISE
+STRUCTURED_PROMPT_VERSIONS = (
+    PROMPT_V3,
+    PROMPT_V3_MINIMAL,
+    PROMPT_V3_CONCISE,
+)
 SUPPORTED_PROMPT_VERSIONS = (PROMPT_V1, PROMPT_V2, *STRUCTURED_PROMPT_VERSIONS)
 
 SYSTEM_PROMPT_V1 = """你是 ChatChat Pro 企业知识库助手。
@@ -59,6 +64,15 @@ SYSTEM_PROMPT_V3_MINIMAL = SYSTEM_PROMPT_V3 + """
 4. final_answer 不得加入 claims 中没有的事实。
 """
 
+SYSTEM_PROMPT_V3_CONCISE = SYSTEM_PROMPT_V3_MINIMAL + """
+Claim 范围规则：
+1. 只回答问题明确询问的维度；不要补充背景、定义、例子、优点或相邻事实。
+2. factual、semantic 和 numeric_table 问题若只询问一个事项，必须只生成一个 Claim。
+3. cross_section 和 multi_hop 问题只为每个被问事项或必要来源生成一个 Claim；
+   不要把同一事实换一种说法重复成多个 Claim。
+4. 每个 Claim 应尽可能短，并删除不影响直接答案的从句。
+"""
+
 
 def is_structured_prompt(version: str) -> bool:
     return version in STRUCTURED_PROMPT_VERSIONS
@@ -84,23 +98,26 @@ def build_evidence_prompt(
     contexts: list[RetrievalContext],
     *,
     version: str = PROMPT_VERSION,
+    query_type: str | None = None,
 ) -> list[dict[str, str]]:
     if version not in SUPPORTED_PROMPT_VERSIONS:
         raise ValueError(f"Unsupported prompt version: {version}")
     evidence = _evidence_text(contexts)
     if is_structured_prompt(version):
         allowed = ", ".join(context.citation.citation_id for context in contexts)
-        system = (
-            SYSTEM_PROMPT_V3_MINIMAL
-            if version == PROMPT_V3_MINIMAL
-            else SYSTEM_PROMPT_V3
-        )
+        systems = {
+            PROMPT_V3: SYSTEM_PROMPT_V3,
+            PROMPT_V3_MINIMAL: SYSTEM_PROMPT_V3_MINIMAL,
+            PROMPT_V3_CONCISE: SYSTEM_PROMPT_V3_CONCISE,
+        }
+        question_type = query_type or "unknown"
         return [
-            {"role": "system", "content": system},
+            {"role": "system", "content": systems[version]},
             {
                 "role": "user",
                 "content": (
                     f"allowed_citation_ids: [{allowed}]\n\n"
+                    f"question_type: {question_type}\n\n"
                     f"证据：\n{evidence}\n\n问题：{query}\n\n"
                     "按系统指定 JSON 结构回答。"
                 ),
