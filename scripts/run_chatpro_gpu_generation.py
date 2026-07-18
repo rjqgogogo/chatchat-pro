@@ -97,7 +97,7 @@ def parse_args() -> argparse.Namespace:
         / "benchmarks/runs/generation-gpu-final-20260718-150147/raw.jsonl"
     ))
     parser.add_argument(
-        "--prompt-version", choices=PROMPTS, default=PROMPT_V3_CONCISE
+        "--prompt-version", choices=PROMPTS, default=PROMPT_V3_MINIMAL
     )
     parser.add_argument(
         "--validator-mode",

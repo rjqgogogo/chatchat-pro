@@ -85,11 +85,12 @@ def test_local_app_upload_retrieve_health_and_safe_config_end_to_end(tmp_path):
     assert retrieved.json()["contexts"]
     assert "十分钟" in str(retrieved.json()["contexts"])
     assert settings.jwt_secret.get_secret_value() not in safe.text
-    assert safe.json()["citation_alignment_mode"] == "deterministic"
+    assert safe.json()["citation_alignment_mode"] == "prompt-only"
     assert (
         app.state.chatpro_chat_service.alignment_service
         is app.state.chatpro_alignment_service
     )
+    assert app.state.chatpro_alignment_service is None
     assert app.state.chatpro_chat_service.context_packer is not None
     assert app.state.chatpro_chat_service.sufficiency_policy is not None
 

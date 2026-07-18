@@ -11,7 +11,7 @@ PROMPT_V2 = "evidence-bound-v2-minimal-citations"
 PROMPT_V3 = "evidence-bound-v3-structured-claims"
 PROMPT_V3_MINIMAL = "evidence-bound-v3-structured-minimal-citations"
 PROMPT_V3_CONCISE = "evidence-bound-v3-structured-concise-claims"
-PROMPT_VERSION = PROMPT_V3_CONCISE
+PROMPT_VERSION = PROMPT_V3_MINIMAL
 STRUCTURED_PROMPT_VERSIONS = (
     PROMPT_V3,
     PROMPT_V3_MINIMAL,

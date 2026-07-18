@@ -143,6 +143,14 @@ def _model_adapters(settings: ChatProSettings):
             connect_timeout_seconds=settings.model_connect_timeout_seconds,
             read_timeout_seconds=settings.model_read_timeout_seconds,
             max_tokens=settings.generation_max_tokens,
+            response_format=(
+                {"type": "json_object"} if settings.generation_json_mode else None
+            ),
+            thinking=(
+                {"type": settings.generation_thinking_mode}
+                if settings.generation_thinking_mode != "default"
+                else None
+            ),
         )
     else:
         chat_model = LocalEvidenceChatClient()
@@ -172,15 +180,17 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
         reranker=reranker,
         context_budget_chars=4000,
     )
-    alignment_service = CitationAlignmentService(
-        policy=AlignmentPolicy(
-            lexical_threshold=settings.alignment_lexical_threshold,
-            reranker_threshold=settings.alignment_reranker_threshold,
-        ),
-        reranker=(
-            reranker if settings.citation_alignment_mode == "reranker" else None
-        ),
-    )
+    alignment_service = None
+    if settings.citation_alignment_mode != "prompt-only":
+        alignment_service = CitationAlignmentService(
+            policy=AlignmentPolicy(
+                lexical_threshold=settings.alignment_lexical_threshold,
+                reranker_threshold=settings.alignment_reranker_threshold,
+            ),
+            reranker=(
+                reranker if settings.citation_alignment_mode == "reranker" else None
+            ),
+        )
     chat_service = EvidenceBoundGenerator(
         chat_model,
         retriever=retriever,

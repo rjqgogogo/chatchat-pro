@@ -32,7 +32,7 @@ class SafeConfigResponse(StrictResponse):
     credentials: dict[str, bool]
     optional_services: dict[str, bool]
     request_controls: dict[str, float | int]
-    generation: dict[str, float]
+    generation: dict[str, float | int | bool | str]
 
 
 class ChatStreamRequest(StrictResponse):
