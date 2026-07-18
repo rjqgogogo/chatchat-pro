@@ -1,0 +1,61 @@
+{
+  "manifest_version": "m8.2-frozen-baseline-v1",
+  "verified_at": "2026-07-19",
+  "base_branch": "feat/chatchat-pro-gpu-retrieval",
+  "base_commit": "6e685ffefe2b8c54b6cd5ddde4f8a206f3d9a92a",
+  "goal_sha_note": "The goal text omitted one 'f' in the full SHA; the repository object and abbreviated 6e685ffe resolve to this commit.",
+  "datasets": {
+    "qa_v2": {
+      "path": "benchmarks/datasets/qa_v2.jsonl",
+      "rows": 150,
+      "sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608"
+    },
+    "corpus_v2": {
+      "path": "benchmarks/datasets/corpus_v2.jsonl",
+      "rows": 7311,
+      "sha256": "08f285e6bd06d6c75b881dbbdb58d0f707518606d5c5fd48ce5a57cfe82a5a97"
+    },
+    "split": {
+      "path": "benchmarks/datasets/qa_v2_split.jsonl",
+      "dev_rows": 60,
+      "test_rows": 90,
+      "sha256": "3a38fbc271189da6f2fb190fa35ee893d62afb32441fc785b79266b7f82bf503"
+    },
+    "split_manifest": {
+      "path": "benchmarks/datasets/qa_v2_split_manifest.json",
+      "sha256": "c7df157da86865fb6ab960576e476592a0b74461ee3d55de9d1bca7d89c2a732"
+    }
+  },
+  "retrieval": {
+    "run": "benchmarks/runs/gpu-final-gemma-20260718-145833",
+    "raw_rows": 1650,
+    "raw_sha256": "c14b50c4efcc6d7276bd8b82b6a08c19ba81a09866d6180dfe8c24fd4309b42e",
+    "summary_sha256": "1b023b13c77d6fe4f6dd494132b4845c25ada282e8f627cf19b14964454db9d8",
+    "held_out": {
+      "hit_at_5": 0.9102564102564102,
+      "recall_at_5": 0.8269230769230769,
+      "mrr": 0.7700854700854701,
+      "ndcg_at_5": 0.74676350112408
+    }
+  },
+  "generation_prompt_v1": {
+    "run": "benchmarks/runs/generation-gpu-final-20260718-150147",
+    "rows": 60,
+    "selection": "first 10 rows per qa_v2 category; 24 dev and 36 test",
+    "raw_sha256": "fc107ce4b28ed0b6fd164260f009ca3f821ec585a71331153b3cd7d1e0807c42",
+    "summary_sha256": "a0f3129b6f5b7b1d4382bc3de829b06dae8e35bc7184bd878215556c644113bb"
+  },
+  "generation_prompt_v2_failed": {
+    "run": "benchmarks/runs/generation-gpu-final-v2-20260718-151335",
+    "rows": 60,
+    "raw_sha256": "ec2d9ce3a13832a6aa84d45c8aeaf234262f77847f746b3649fbd69b15a9be49",
+    "summary_sha256": "0652f6e4fcb23341e07b93dbfb946a0c61f8392bfb29134165121ebe3d4957a6"
+  },
+  "protection": {
+    "qa_v2_may_change": false,
+    "corpus_v2_may_change": false,
+    "split_may_change": false,
+    "retrieval_ranking_may_change": false,
+    "existing_run_files_may_be_overwritten": false
+  }
+}

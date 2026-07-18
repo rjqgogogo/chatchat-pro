@@ -1,0 +1,101 @@
+{
+  "generated_at": "2026-07-18T19:33:28.361200+00:00",
+  "metric_version": "generation-metrics-v2-claim-aware",
+  "source": {
+    "raw_path": "benchmarks/runs/generation-gpu-final-20260718-150147/raw.jsonl",
+    "raw_sha256": "fc107ce4b28ed0b6fd164260f009ca3f821ec585a71331153b3cd7d1e0807c42",
+    "original_summary_path": "benchmarks/runs/generation-gpu-final-20260718-150147/summary.json",
+    "original_summary_sha256": "a0f3129b6f5b7b1d4382bc3de829b06dae8e35bc7184bd878215556c644113bb",
+    "corpus_path": "benchmarks/datasets/corpus_v2.jsonl",
+    "corpus_sha256": "08f285e6bd06d6c75b881dbbdb58d0f707518606d5c5fd48ce5a57cfe82a5a97"
+  },
+  "dataset": {
+    "count": 60,
+    "requested_count": 60,
+    "sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608"
+  },
+  "model": {
+    "id": "deepseek-v4-pro",
+    "device": "remote-or-cpu"
+  },
+  "prompt": {
+    "version": "evidence-bound-v1",
+    "retrieval_system": "final_full-gemma"
+  },
+  "metrics": {
+    "count": 60,
+    "answerable_count": 50,
+    "unanswerable_count": 10,
+    "answerable_answer_rate": 0.78,
+    "answer_rate": 0.78,
+    "unanswerable_refusal_accuracy": 1.0,
+    "refusal_accuracy": 1.0,
+    "decision_accuracy": 0.8166666666666667,
+    "false_accept": 0,
+    "false_accept_rate": 0.0,
+    "false_refusal": 11,
+    "false_refusal_rate": 0.22,
+    "validation_failure_count": 11,
+    "answer_relevance": 0.5051504522482143,
+    "answer_correctness": null,
+    "latency_p50_ms": 3341.9431149959564,
+    "latency_p95_ms": 14885.324824601412,
+    "latency_p99_ms": 15846.148405224085,
+    "first_event_latency_p50_ms": 2895.6847675144672,
+    "first_event_latency_p95_ms": 11194.602649658918,
+    "citation_precision": 0.539,
+    "citation_recall": 0.64,
+    "citation_precision_micro": 0.5333333333333333,
+    "citation_recall_micro": 0.5714285714285714,
+    "citation_family_precision": 0.6596666666666667,
+    "citation_family_recall": 0.87,
+    "citation_family_precision_micro": 0.7733333333333333,
+    "citation_family_recall_micro": 0.8285714285714286,
+    "citation_id_validity": 1.0,
+    "redundant_citation_rate": 0.10714285714285714,
+    "citation_counts": {
+      "emitted": 84,
+      "valid": 84,
+      "redundant": 9,
+      "predicted_unique": 75,
+      "expected_unique": 70,
+      "exact_matches": 40,
+      "family_matches": 58
+    },
+    "claim_support_rate": null,
+    "claim_citation_coverage": null,
+    "unsupported_claim_rate": null,
+    "claim_counts": {
+      "factual": 0,
+      "supported": 0,
+      "cited": 0,
+      "unsupported": 0
+    }
+  },
+  "legacy_reproduction": {
+    "compared_keys": [
+      "count",
+      "answerable_count",
+      "unanswerable_count",
+      "answerable_answer_rate",
+      "unanswerable_refusal_accuracy",
+      "false_accept",
+      "false_accept_rate",
+      "false_refusal",
+      "false_refusal_rate",
+      "citation_precision",
+      "citation_recall",
+      "answer_relevance",
+      "latency_p50_ms",
+      "latency_p95_ms",
+      "first_event_latency_p50_ms"
+    ],
+    "difference_count": 0,
+    "differences": []
+  },
+  "limitations": [
+    "Baseline rows predate structured claims, so claim metrics are null.",
+    "Answer correctness was not judged in M8.1 and remains null.",
+    "Citation precision/recall are exact-ID metrics, not an LLM Judge."
+  ]
+}

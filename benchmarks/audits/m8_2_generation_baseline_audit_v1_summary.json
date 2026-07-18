@@ -1,0 +1,25 @@
+{
+  "audit_version": "m8.2-baseline-audit-v1",
+  "source": {
+    "raw_path": "benchmarks/runs/generation-gpu-final-20260718-150147/raw.jsonl",
+    "raw_sha256": "fc107ce4b28ed0b6fd164260f009ca3f821ec585a71331153b3cd7d1e0807c42",
+    "qa_path": "benchmarks/datasets/qa_v2.jsonl",
+    "qa_sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608",
+    "corpus_path": "benchmarks/datasets/corpus_v2.jsonl",
+    "corpus_sha256": "08f285e6bd06d6c75b881dbbdb58d0f707518606d5c5fd48ce5a57cfe82a5a97"
+  },
+  "row_count": 60,
+  "representative_manual_review_count": 30,
+  "answerable_failure_count": 14,
+  "primary_category_counts": {
+    "correct answer with wrong citation": 2,
+    "evidence present but generation refused": 6,
+    "judge/metric misclassification": 2,
+    "none": 31,
+    "redundant citation": 6,
+    "retrieval evidence missing": 5,
+    "table or multi-hop evidence incomplete": 4,
+    "unsupported model claim": 4
+  },
+  "instrumentation_limit": "M8.1 raw rows persist only post-validation text, so validation failures cannot be split reliably into malformed JSON, missing citation, or unknown citation."
+}

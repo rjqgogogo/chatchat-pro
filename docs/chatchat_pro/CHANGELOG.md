@@ -4,6 +4,10 @@
 
 ### Added
 
+- M8.2 generation metric definitions, an immutable-baseline recomputation CLI,
+  strict/micro/parent-family citation diagnostics, and a versioned 60-row
+  human-style error audit without changing qa_v2 or its fixed split.
+
 - AutoDL RTX 5090 bootstrap/activation/doctor scripts, an isolated CUDA 12.8
   Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.
 - A fixed, source-complete 60/90 qa_v2 development/held-out split with versioned
