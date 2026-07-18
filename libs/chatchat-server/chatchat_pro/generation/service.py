@@ -7,12 +7,21 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Protocol
 
-from chatchat_pro.domain.generation import FinalEvent, GeneratedAnswer, TokenEvent
+from chatchat_pro.domain.generation import (
+    ContextPackingAuditRecord,
+    FinalEvent,
+    GeneratedAnswer,
+    TokenEvent,
+)
 from chatchat_pro.domain.retrieval import RetrievalResult, RetrievalScope
 from chatchat_pro.generation.alignment import CitationAlignmentService
 from chatchat_pro.generation.citations import (
     CitationValidationError,
     CitationValidator,
+)
+from chatchat_pro.generation.context_packing import (
+    ContextPackingResult,
+    ContextPackingService,
 )
 from chatchat_pro.generation.prompt import (
     PROMPT_V3,
@@ -24,6 +33,10 @@ from chatchat_pro.generation.structured import (
     parse_with_one_repair,
     render_claims,
     validate_structured_allowlist,
+)
+from chatchat_pro.generation.sufficiency import (
+    EvidenceSufficiencyPolicy,
+    SufficiencyDecision,
 )
 
 
@@ -57,6 +70,8 @@ class EvidenceBoundGenerator:
         retriever: Retriever | None = None,
         prompt_version: str = PROMPT_VERSION,
         alignment_service: CitationAlignmentService | None = None,
+        context_packer: ContextPackingService | None = None,
+        sufficiency_policy: EvidenceSufficiencyPolicy | None = None,
     ) -> None:
         self.model = model
         self.policy = policy or EvidencePolicy()
@@ -64,22 +79,103 @@ class EvidenceBoundGenerator:
         self.retriever = retriever
         self.prompt_version = prompt_version
         self.alignment_service = alignment_service
+        self.context_packer = context_packer
+        self.sufficiency_policy = sufficiency_policy
 
     def _evidence_score(self, retrieval: RetrievalResult) -> float:
         return max((context.score for context in retrieval.contexts), default=0.0)
 
-    def _has_evidence(self, retrieval: RetrievalResult) -> bool:
+    def _sufficiency(
+        self, retrieval: RetrievalResult
+    ) -> SufficiencyDecision | None:
+        if self.sufficiency_policy is None:
+            return None
+        return self.sufficiency_policy.evaluate(retrieval)
+
+    def _has_evidence(
+        self,
+        retrieval: RetrievalResult,
+        decision: SufficiencyDecision | None = None,
+    ) -> bool:
+        if decision is not None:
+            return decision.sufficient
         return (
             len(retrieval.contexts) >= self.policy.min_contexts
             and self._evidence_score(retrieval) >= self.policy.min_score
         )
 
-    def _insufficient(self, retrieval: RetrievalResult) -> GeneratedAnswer:
+    def _insufficient(
+        self,
+        retrieval: RetrievalResult,
+        decision: SufficiencyDecision | None = None,
+        packing: ContextPackingResult | None = None,
+    ) -> GeneratedAnswer:
         return GeneratedAnswer(
             status="insufficient_evidence",
             text=self.policy.uncertainty_message,
             evidence_score=self._evidence_score(retrieval),
             prompt_version=self.prompt_version,
+            sufficiency_score=decision.score if decision else None,
+            sufficiency_reasons=decision.reasons if decision else [],
+            sufficiency_version=decision.version if decision else None,
+            context_packing_version=packing.version if packing else None,
+            context_count_before=packing.input_count if packing else None,
+            context_count_after=len(packing.contexts) if packing else None,
+            context_chars_before=packing.input_chars if packing else None,
+            context_chars_after=packing.output_chars if packing else None,
+            context_packing_records=(
+                [
+                    ContextPackingAuditRecord(
+                        citation_id=record.citation_id,
+                        action=record.action,
+                        reason=record.reason,
+                        target_citation_id=record.target_citation_id,
+                    )
+                    for record in packing.records
+                ]
+                if packing
+                else []
+            ),
+        )
+
+    def _pack(
+        self, retrieval: RetrievalResult
+    ) -> tuple[RetrievalResult, ContextPackingResult | None]:
+        if self.context_packer is None:
+            return retrieval, None
+        packed = self.context_packer.pack(retrieval)
+        return retrieval.model_copy(update={"contexts": packed.contexts}), packed
+
+    @staticmethod
+    def _diagnostics(
+        answer: GeneratedAnswer,
+        decision: SufficiencyDecision | None,
+        packing: ContextPackingResult | None,
+    ) -> GeneratedAnswer:
+        return answer.model_copy(
+            update={
+                "sufficiency_score": decision.score if decision else None,
+                "sufficiency_reasons": decision.reasons if decision else [],
+                "sufficiency_version": decision.version if decision else None,
+                "context_packing_version": packing.version if packing else None,
+                "context_count_before": packing.input_count if packing else None,
+                "context_count_after": len(packing.contexts) if packing else None,
+                "context_chars_before": packing.input_chars if packing else None,
+                "context_chars_after": packing.output_chars if packing else None,
+                "context_packing_records": (
+                    [
+                        ContextPackingAuditRecord(
+                            citation_id=record.citation_id,
+                            action=record.action,
+                            reason=record.reason,
+                            target_citation_id=record.target_citation_id,
+                        )
+                        for record in packing.records
+                    ]
+                    if packing
+                    else []
+                ),
+            }
         )
 
     def _validate(self, text: str, retrieval: RetrievalResult) -> GeneratedAnswer:
@@ -113,6 +209,7 @@ class EvidenceBoundGenerator:
         self,
         raw_text: str,
         retrieval: RetrievalResult,
+        citation_aliases: dict[str, str] | None = None,
     ) -> GeneratedAnswer:
         allowed = [context.citation.citation_id for context in retrieval.contexts]
         try:
@@ -126,9 +223,14 @@ class EvidenceBoundGenerator:
             repair_attempted=parsed.repair_attempted,
             uncertainty_message=self.policy.uncertainty_message,
             citation_aliases=(
-                self.alignment_service.citation_aliases
-                if self.alignment_service is not None
-                else None
+                {
+                    **(
+                        self.alignment_service.citation_aliases
+                        if self.alignment_service is not None
+                        else {}
+                    ),
+                    **(citation_aliases or {}),
+                }
             ),
         )
         if self.alignment_service is None or not answer.claims:
@@ -182,15 +284,23 @@ class EvidenceBoundGenerator:
         )
 
     async def generate(self, query: str, retrieval: RetrievalResult) -> GeneratedAnswer:
-        if not self._has_evidence(retrieval):
-            return self._insufficient(retrieval)
+        retrieval, packing = self._pack(retrieval)
+        decision = self._sufficiency(retrieval)
+        if not self._has_evidence(retrieval, decision):
+            return self._insufficient(retrieval, decision, packing)
         messages = build_evidence_prompt(
             query, retrieval.contexts, version=self.prompt_version
         )
         text = await self.model.complete(messages)
         if self.prompt_version == PROMPT_V3:
-            return await self._structured_answer(text, retrieval)
-        return self._validate(text, retrieval)
+            answer = await self._structured_answer(
+                text,
+                retrieval,
+                packing.citation_aliases if packing else None,
+            )
+        else:
+            answer = self._validate(text, retrieval)
+        return self._diagnostics(answer, decision, packing)
 
     async def chat_stream(
         self, query: str, scope: RetrievalScope, *, top_k: int = 5
@@ -198,8 +308,10 @@ class EvidenceBoundGenerator:
         if self.retriever is None:
             raise RuntimeError("A retriever is required for chat streaming.")
         retrieval = await self.retriever.retrieve(query, scope, top_k=top_k)
-        if not self._has_evidence(retrieval):
-            answer = self._insufficient(retrieval)
+        retrieval, packing = self._pack(retrieval)
+        decision = self._sufficiency(retrieval)
+        if not self._has_evidence(retrieval, decision):
+            answer = self._insufficient(retrieval, decision, packing)
             yield {
                 "event": "final",
                 "data": FinalEvent(answer=answer).model_dump_json(),
@@ -217,7 +329,11 @@ class EvidenceBoundGenerator:
                     "data": TokenEvent(delta=token).model_dump_json(),
                 }
         if self.prompt_version == PROMPT_V3:
-            answer = await self._structured_answer("".join(tokens), retrieval)
+            answer = await self._structured_answer(
+                "".join(tokens),
+                retrieval,
+                packing.citation_aliases if packing else None,
+            )
             if answer.status in {"answered", "partial"}:
                 for index in range(0, len(answer.text), 24):
                     yield {
@@ -228,6 +344,7 @@ class EvidenceBoundGenerator:
                     }
         else:
             answer = self._validate("".join(tokens), retrieval)
+        answer = self._diagnostics(answer, decision, packing)
         yield {
             "event": "final",
             "data": json.dumps(

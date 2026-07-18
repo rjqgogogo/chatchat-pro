@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from html import escape
+
 from chatchat_pro.domain.retrieval import RetrievalContext
 
 PROMPT_V1 = "evidence-bound-v1"
@@ -49,8 +51,11 @@ insufficient_evidence 时 claims 必须为空，并在 uncertainty 中简述缺�
 def _evidence_text(contexts: list[RetrievalContext]) -> str:
     return "\n\n".join(
         (
-            f'<evidence id="{context.citation.citation_id}" '
-            f'source="{context.citation.source}" '
+            f'<evidence id="{escape(context.citation.citation_id, quote=True)}" '
+            f'title="{escape(context.title, quote=True)}" '
+            f'section="{escape(context.section, quote=True)}" '
+            f'kind="{escape(context.kind, quote=True)}" '
+            f'source="{escape(context.citation.source, quote=True)}" '
             f'page="{context.citation.page}">\n'
             f"{context.text}\n</evidence>"
         )

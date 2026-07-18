@@ -50,6 +50,15 @@ class CitationAudit(BaseModel):
     alias_mapped_count: int = Field(default=0, ge=0)
 
 
+class ContextPackingAuditRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    citation_id: str
+    action: str
+    reason: str
+    target_citation_id: str | None = None
+
+
 class GeneratedAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -68,6 +77,17 @@ class GeneratedAnswer(BaseModel):
     alignment_score: float | None = None
     alignment: list[CitationAlignmentRecord] = Field(default_factory=list)
     citation_audit: CitationAudit = Field(default_factory=CitationAudit)
+    sufficiency_score: float | None = None
+    sufficiency_reasons: list[str] = Field(default_factory=list)
+    sufficiency_version: str | None = None
+    context_packing_version: str | None = None
+    context_count_before: int | None = Field(default=None, ge=0)
+    context_count_after: int | None = Field(default=None, ge=0)
+    context_chars_before: int | None = Field(default=None, ge=0)
+    context_chars_after: int | None = Field(default=None, ge=0)
+    context_packing_records: list[ContextPackingAuditRecord] = Field(
+        default_factory=list
+    )
 
 
 class TokenEvent(BaseModel):

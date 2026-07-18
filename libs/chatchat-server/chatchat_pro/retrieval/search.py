@@ -38,6 +38,10 @@ def _candidate(
         score=score,
         retrievers=[retriever],
         namespace=namespace,
+        section=" > ".join(stored.chunk.heading_path),
+        kind=stored.chunk.kind.value,
+        role=stored.chunk.role,
+        parent_id=stored.chunk.parent_id,
     )
 
 

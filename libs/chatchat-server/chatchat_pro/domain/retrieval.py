@@ -57,6 +57,11 @@ class RetrievalCandidate(BaseModel):
     score: float
     retrievers: list[str]
     namespace: str
+    title: str = ""
+    section: str = ""
+    kind: str = "paragraph"
+    role: str = "child"
+    parent_id: str | None = None
 
 
 class Citation(BaseModel):
@@ -76,6 +81,11 @@ class RetrievalContext(BaseModel):
     score: float
     namespace: str
     citation: Citation
+    title: str = ""
+    section: str = ""
+    kind: str = "paragraph"
+    role: str = "child"
+    parent_id: str | None = None
 
 
 class RetrievalResult(BaseModel):

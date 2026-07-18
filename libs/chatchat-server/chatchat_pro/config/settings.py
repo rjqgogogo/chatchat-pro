@@ -49,6 +49,8 @@ class ChatProSettings(BaseSettings):
     citation_alignment_mode: Literal["deterministic", "reranker"] = "deterministic"
     alignment_lexical_threshold: float = Field(default=0.08, ge=0, le=1)
     alignment_reranker_threshold: float = 0.0
+    evidence_sufficiency_threshold: float = 0.0
+    generation_context_budget_chars: int = Field(default=6_000, ge=256)
 
     database_url: str = "sqlite:///./data/chatpro.db"
     vector_backend: Literal["faiss", "chroma", "milvus", "memory"] = "faiss"
@@ -103,6 +105,8 @@ class ChatProSettings(BaseSettings):
             "generation": {
                 "alignment_lexical_threshold": self.alignment_lexical_threshold,
                 "alignment_reranker_threshold": self.alignment_reranker_threshold,
+                "evidence_sufficiency_threshold": self.evidence_sufficiency_threshold,
+                "context_budget_chars": self.generation_context_budget_chars,
             },
         }
 

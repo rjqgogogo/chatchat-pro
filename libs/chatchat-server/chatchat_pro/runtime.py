@@ -13,7 +13,12 @@ from chatchat_pro.api.ui import router as ui_router
 from chatchat_pro.config.settings import ChatProSettings, get_settings
 from chatchat_pro.domain.tenancy import KnowledgeBaseMembership, Role
 from chatchat_pro.generation.alignment import AlignmentPolicy, CitationAlignmentService
+from chatchat_pro.generation.context_packing import (
+    ContextPackingPolicy,
+    ContextPackingService,
+)
 from chatchat_pro.generation.service import EvidenceBoundGenerator
+from chatchat_pro.generation.sufficiency import EvidenceSufficiencyPolicy
 from chatchat_pro.indexing.sqlite_store import SQLiteIndexStore
 from chatchat_pro.indexing.sync import IncrementalIndexer
 from chatchat_pro.ingestion.parsers import ParserRegistry
@@ -177,6 +182,12 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
         chat_model,
         retriever=retriever,
         alignment_service=alignment_service,
+        context_packer=ContextPackingService(
+            ContextPackingPolicy(max_chars=settings.generation_context_budget_chars)
+        ),
+        sufficiency_policy=EvidenceSufficiencyPolicy(
+            threshold=settings.evidence_sufficiency_threshold
+        ),
     )
     jwt_auth = JWTAuthenticator(_jwt_secret(settings))
     tenancy = SQLiteTenancyStore(Path(paths["database"]))
@@ -218,6 +229,8 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
     app.state.chatpro_retriever = retriever
     app.state.chatpro_chat_service = chat_service
     app.state.chatpro_alignment_service = alignment_service
+    app.state.chatpro_context_packer = chat_service.context_packer
+    app.state.chatpro_sufficiency_policy = chat_service.sufficiency_policy
     app.state.chatpro_authenticator = authenticator
     app.state.chatpro_authorizer = Authorizer(memberships)
     app.state.chatpro_audit_logger = JSONLAuditLogger(

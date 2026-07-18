@@ -154,6 +154,11 @@ def _retrieval(
                     source=item.source,
                     page=item.page,
                 ),
+                title=item.title,
+                section=item.section,
+                kind=item.kind,
+                role=item.role,
+                parent_id=item.parent_id,
             )
         )
     return RetrievalResult(
@@ -296,6 +301,15 @@ async def evaluate_generation(
                 "alignment_score": final.get("alignment_score"),
                 "alignment": final.get("alignment", []),
                 "citation_audit": final.get("citation_audit"),
+                "sufficiency_score": final.get("sufficiency_score"),
+                "sufficiency_reasons": final.get("sufficiency_reasons", []),
+                "sufficiency_version": final.get("sufficiency_version"),
+                "context_packing_version": final.get("context_packing_version"),
+                "context_count_before": final.get("context_count_before"),
+                "context_count_after": final.get("context_count_after"),
+                "context_chars_before": final.get("context_chars_before"),
+                "context_chars_after": final.get("context_chars_after"),
+                "context_packing_records": final.get("context_packing_records", []),
                 "predicted_citation_ids": sorted(predicted),
                 "expected_citation_ids": sorted(expected),
                 "retrieved_chunk_ids": retrieved_ids,

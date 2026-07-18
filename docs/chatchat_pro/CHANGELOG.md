@@ -14,6 +14,9 @@
   entity/negation/condition/comparison checks, parent-child aliasing,
   multilingual reranker/NLI ports, dev calibration, redacted fallback reasons,
   and unsupported-claim removal.
+- Explainable evidence-sufficiency features/calibration and generation-only
+  context packing with dynamic Top3/5/8, table/source diversity, duplicate and
+  same-parent merging, stable citation aliases, budgets, and before/after audit.
 
 - AutoDL RTX 5090 bootstrap/activation/doctor scripts, an isolated CUDA 12.8
   Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.

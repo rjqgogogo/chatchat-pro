@@ -90,6 +90,8 @@ def test_local_app_upload_retrieve_health_and_safe_config_end_to_end(tmp_path):
         app.state.chatpro_chat_service.alignment_service
         is app.state.chatpro_alignment_service
     )
+    assert app.state.chatpro_chat_service.context_packer is not None
+    assert app.state.chatpro_chat_service.sufficiency_policy is not None
 
 
 def test_remote_embedding_adapter_uses_openai_shape_without_exposing_key():

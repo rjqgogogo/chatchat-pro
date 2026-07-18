@@ -133,6 +133,11 @@ class HybridRetrievalPipeline:
                         source=candidate.source,
                         page=candidate.page,
                     ),
+                    title=candidate.title,
+                    section=candidate.section,
+                    kind=candidate.kind,
+                    role=candidate.role,
+                    parent_id=candidate.parent_id,
                 )
             )
             used_chars += len(candidate.text)
