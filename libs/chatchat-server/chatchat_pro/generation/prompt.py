@@ -11,11 +11,13 @@ PROMPT_V2 = "evidence-bound-v2-minimal-citations"
 PROMPT_V3 = "evidence-bound-v3-structured-claims"
 PROMPT_V3_MINIMAL = "evidence-bound-v3-structured-minimal-citations"
 PROMPT_V3_CONCISE = "evidence-bound-v3-structured-concise-claims"
+PROMPT_V3_SOURCE_BOUND = "evidence-bound-v3-structured-source-bound"
 PROMPT_VERSION = PROMPT_V3_MINIMAL
 STRUCTURED_PROMPT_VERSIONS = (
     PROMPT_V3,
     PROMPT_V3_MINIMAL,
     PROMPT_V3_CONCISE,
+    PROMPT_V3_SOURCE_BOUND,
 )
 SUPPORTED_PROMPT_VERSIONS = (PROMPT_V1, PROMPT_V2, *STRUCTURED_PROMPT_VERSIONS)
 
@@ -73,6 +75,17 @@ Claim 范围规则：
 4. 每个 Claim 应尽可能短，并删除不影响直接答案的从句。
 """
 
+SYSTEM_PROMPT_V3_SOURCE_BOUND = SYSTEM_PROMPT_V3_MINIMAL + """
+来源覆盖规则：
+1. multi_hop 问题只回答问题明确点名的来源或对象；每个来源最多一个 Claim，
+   每个 Claim 只选该来源最直接的一条引用。
+2. 不得用同一来源的第二个证据块替代问题中缺失的另一来源。
+3. 某个被问来源没有直接证据时必须返回 partial，将该来源写入
+   missing_evidence，并只回答证据已覆盖的来源。
+4. cross_section 问题对每个被问维度最多生成一个 Claim 和一条引用；
+   不补充未被询问的相邻章节事实。
+"""
+
 
 def is_structured_prompt(version: str) -> bool:
     return version in STRUCTURED_PROMPT_VERSIONS
@@ -109,6 +122,7 @@ def build_evidence_prompt(
             PROMPT_V3: SYSTEM_PROMPT_V3,
             PROMPT_V3_MINIMAL: SYSTEM_PROMPT_V3_MINIMAL,
             PROMPT_V3_CONCISE: SYSTEM_PROMPT_V3_CONCISE,
+            PROMPT_V3_SOURCE_BOUND: SYSTEM_PROMPT_V3_SOURCE_BOUND,
         }
         question_type = query_type or "unknown"
         return [

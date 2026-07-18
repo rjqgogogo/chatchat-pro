@@ -46,6 +46,7 @@ from chatchat_pro.generation.prompt import (  # noqa: E402
     PROMPT_V3,
     PROMPT_V3_CONCISE,
     PROMPT_V3_MINIMAL,
+    PROMPT_V3_SOURCE_BOUND,
     is_structured_prompt,
 )
 from chatchat_pro.generation.sufficiency import (  # noqa: E402
@@ -66,6 +67,7 @@ PROMPTS = (
     PROMPT_V3,
     PROMPT_V3_MINIMAL,
     PROMPT_V3_CONCISE,
+    PROMPT_V3_SOURCE_BOUND,
 )
 
 

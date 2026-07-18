@@ -27,6 +27,7 @@ from chatchat_pro.generation.prompt import (
     PROMPT_V1,
     PROMPT_V2,
     PROMPT_V3_CONCISE,
+    PROMPT_V3_SOURCE_BOUND,
     PROMPT_VERSION,
     build_evidence_prompt,
 )
@@ -83,6 +84,17 @@ def test_evidence_prompt_contains_only_numbered_context_and_citation_rules():
     )
     assert "只回答问题明确询问的维度" in concise
     assert "question_type: factual" in concise
+
+    source_bound = json.dumps(
+        build_evidence_prompt(
+            "比较两个来源",
+            [_context()],
+            version=PROMPT_V3_SOURCE_BOUND,
+            query_type="multi_hop",
+        ),
+        ensure_ascii=False,
+    )
+    assert "不得用同一来源的第二个证据块" in source_bound
 
 
 def test_prompt_v1_v2_are_immutable_and_distinct_from_structured_v3():
