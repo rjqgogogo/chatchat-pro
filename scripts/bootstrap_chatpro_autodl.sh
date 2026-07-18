@@ -29,6 +29,10 @@ export PIP_CACHE_DIR=/root/autodl-tmp/pip-cache
 "${PYTHON}" -m pip install --index-url https://pypi.org/simple \
   -r "${REPO_ROOT}/requirements-chatpro-local-lite.txt" \
   -r "${REPO_ROOT}/requirements-chatpro-gpu.txt"
+"${PYTHON}" -m pip install --index-url https://pypi.org/simple \
+  "poetry-core>=1.8,<3"
+"${PYTHON}" -m pip install --no-build-isolation --no-deps \
+  -e "${REPO_ROOT}/libs/chatchat-server"
 
 echo "AutoDL environment ready: ${ENV_ROOT}"
 echo "Activate with: source ${REPO_ROOT}/scripts/activate_chatpro_autodl.sh"

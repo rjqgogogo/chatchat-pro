@@ -118,7 +118,9 @@ def get_retriever(request: Request) -> HybridRetrievalPipeline:
 
 
 def _safe_upload_filename(filename: str | None) -> str:
-    return Path(filename or "upload.txt").name or "upload.txt"
+    # Treat both separators as hostile even when a Windows path reaches Linux.
+    normalized = (filename or "upload.txt").replace("\\", "/")
+    return Path(normalized).name or "upload.txt"
 
 
 async def _read_upload_limited(file: UploadFile) -> bytes:
