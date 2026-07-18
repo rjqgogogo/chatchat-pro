@@ -97,6 +97,20 @@ The assignments are in
 [`qa_v2_split.jsonl`](../../benchmarks/datasets/qa_v2_split.jsonl), and the
 dataset/split SHA-256 values, strata and source coverage are in
 [`qa_v2_split_manifest.json`](../../benchmarks/datasets/qa_v2_split_manifest.json).
+
+All model/chunk/weight/threshold choices use dev. Held-out test is read only for
+stage/final reporting, and final reports also include all 150 rows. The M8.1
+manual audit stratified 50 baseline failures; 36/40 answerable failures found
+the named document but not sufficient evidence, illustrating both wrong-chunk
+ranking and document-title leakage. Ten unanswerable false accepts confirmed
+the need for dev-only threshold calibration. No row was deleted or changed;
+`qa_v2_061` remains explicitly flagged for a second annotation review.
+
+Alternative chunk configurations are compared with source-scoped normalized
+evidence-span containment because chunk IDs legitimately change. Expected
+sources, chunks, answers and spans are never passed to query expansion or
+online retrieval. The frozen split SHA-256 is
+`3a38fbc271189da6f2fb190fa35ee893d62afb32441fc785b79266b7f82bf503`.
 Development selects models, chunking, fusion, candidate limits and thresholds;
 the held-out partition is evaluated only at phase boundaries and for final
 selection.

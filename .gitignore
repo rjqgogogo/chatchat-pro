@@ -188,4 +188,6 @@ chatchat/data
 **/data/chatpro/
 benchmarks/sources/qa_v2/
 benchmarks/work/
+benchmarks/runs/*/raw.jsonl
+benchmarks/runs/*/hit_at_5.svg
 /data/chatpro-gpu/

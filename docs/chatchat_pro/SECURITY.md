@@ -14,3 +14,12 @@ Local credentials live only in `.env.chatpro` or the generated local data
 directory. Do not add those files, databases, model caches, indexes or private
 documents to Git. Public deployments, TLS termination, rate limiting proxies
 and external secret managers are deferred to M9.
+
+The AutoDL GPU profile keeps models/caches/runtime under `/root/autodl-tmp` and
+never stores credentials in summaries. Activation reports only variable
+presence. The GPU service accepts only loopback host arguments, uses a private
+PID/log directory, validates the command before stopping a PID, and exposes no
+public deployment. Selected evidence excludes weights, indexes, `.env`, proxy
+values, private URLs and complete service logs. Fixed revisions mitigate model
+supply drift; `trust_remote_code` is enabled only for the pinned official Gemma
+reranker snapshot.

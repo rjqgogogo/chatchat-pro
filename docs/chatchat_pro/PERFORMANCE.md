@@ -48,3 +48,20 @@ The local concurrent load smoke (`scripts/run_chatpro_load_smoke.ps1`, 4
 uploads, 16 queries, concurrency 8) completed with zero failures: query
 p50/p95 `118/130 ms`, throughput `14.40 req/s`, and server RSS peak `79.0 MB`.
 Its raw summary is `benchmarks/runs/load-20260718-180753/summary.json`.
+
+## AutoDL RTX 5090 measurements
+
+`gpu-performance-20260718-153341` measured the selected BGE-M3 + Gemma path.
+The first process calls with persistent disk cache took 1.888 s for embedding
+and 2.695 s for 30-candidate reranking; hot calls took 10.9 ms and 318.7 ms.
+Embedding all 7,311 chunks took 9.039 s (808.8 texts/s). Gemma candidate p50
+for 30/50/100 was 311.7/511.0/1013.9 ms.
+
+Each concurrency used 100 requests and a serialized, thread-safe GPU queue:
+concurrency 1 p50/p95/p99 was 314/389/393 ms and concurrency 16 was
+5048/5266/5306 ms; all four profiles had zero failures. Peak measured values
+were 100% GPU utilization, 24,611 MiB device memory by `nvidia-smi`, 10.88 GB
+Torch allocated, and 12.21 GB process max RSS. Deterministic fault injection
+verified OOM batch halving to four and timeout classification; the real run had
+zero OOM. `gpu-performance-20260718-152852` is retained as a rejected harness
+run because it incorrectly included an initial 100-task backlog in latency.

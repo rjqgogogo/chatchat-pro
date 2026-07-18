@@ -81,6 +81,23 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 本机与外部 profile 的测试边界见
 [`docs/chatchat_pro/TESTING.md`](docs/chatchat_pro/TESTING.md)。
 
+### AutoDL GPU M8.1（可选）
+
+RTX 5090 profile 保持与 Windows local-lite 隔离。固定 60/90 dev/test 后，
+最终 BGE-M3 + 多语言扩展 + 分层候选 + BGE Gemma 重排在 held-out test
+实测 Hit@5/Recall@5/MRR/nDCG@5 为
+`0.9103/0.8269/0.7701/0.7468`，原 Hybrid RRF 为
+`0.3974/0.3526/0.2438/0.2625`；配对 bootstrap Hit@5 增量
+95% CI 为 `[0.3974, 0.6282]`。全量 150 题最终 Hit@5 为 `0.9000`。
+
+60 题真实 SSE 的 answerable 回答率 `0.7800`、拒答准确率 `1.0000`、
+citation recall `0.6400`，但 citation precision 仅 `0.5390`，没有达到
+0.70 目标。结果、失败 ablation 和性能证据见
+[消融结果](docs/chatchat_pro/ABLATION_RESULTS.md)、
+[优化说明](docs/chatchat_pro/RETRIEVAL_OPTIMIZATION.md)和
+[AutoDL 环境](docs/chatchat_pro/AUTODL_GPU_SETUP.md)。CPU/GPU 决定速度和
+可运行模型规模，并不会让同一模型自动变准。
+
 ## 上游项目原始说明
 
 以下内容保留上游项目介绍与归属信息。

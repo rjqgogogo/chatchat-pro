@@ -8,6 +8,24 @@
   Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.
 - A fixed, source-complete 60/90 qa_v2 development/held-out split with versioned
   assignments, hashes and leakage policy.
+- Lazy pinned BGE-M3, multilingual E5, BGE reranker v2 M3/Gemma GPU adapters,
+  official prefix/prompt handling, classified OOM batch fallback and caches.
+- Query-only multilingual expansion, hierarchical/global candidate fallback,
+  multi-hop source diversity, dev-only refusal calibration, layered metrics and
+  paired bootstrap significance.
+- AutoDL loopback GPU service controls, real 7,311-text throughput and
+  4×100-request concurrency evidence, restart/cache verification and fault
+  injection tests.
+- A 50-row baseline failure audit, three-way structure chunk ablation,
+  11-system held-out/full retrieval evidence and two disclosed 60-row SSE
+  generation ablations.
+
+### Changed
+
+- Generation refusal/answer denominators now distinguish answerable answers,
+  unanswerable refusals, false accepts/refusals and decision accuracy.
+- OpenAI-compatible SSE retries transport failures only before the first token;
+  benchmark cost estimates now include input and output tokens.
 
 - Persistent SQLite tenancy records for memberships and API keys, including
   expiry/revocation checks, a local demo UI at `/chatpro`, and a Windows CI

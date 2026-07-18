@@ -56,3 +56,25 @@ The authenticated identity supplies `tenant_id`; knowledge-base membership
 supplies the allowed role. Index rows, embedding-cache keys, BM25/vector search,
 citations, audit events and trace spans all carry the exact
 `tenant_id/knowledge_base_id` namespace.
+
+## AutoDL GPU retrieval extension
+
+```mermaid
+flowchart LR
+    Q["Chinese user query"] --> X["query-only multilingual expansion"]
+    Q --> B["BM25"]
+    Q --> V["BGE-M3 vector"]
+    X --> V
+    B --> F["weighted RRF"]
+    V --> F
+    F --> D["document/section candidates plus global fallback"]
+    D --> G["BGE Gemma Yes-logit rerank"]
+    G --> C["multi-hop diversity and parent context"]
+    C --> T["dev-calibrated evidence threshold"]
+    T --> A["SSE answer or insufficient_evidence"]
+```
+
+Child chunks carry enriched title/section text only for retrieval; generation
+receives raw citation text. Model imports are lazy and isolated in the GPU
+profile. Every hierarchical filter has a global fallback and never reads QA
+expected source IDs.

@@ -49,3 +49,19 @@ The adapter tests use `httpx.MockTransport`; no real key is present in test data
 The local smoke path explicitly sets `CHATPRO_FORCE_LOCAL_EMBEDDING=true`, so it
 remains runnable without a model service while real benchmark summaries must
 name a non-hash embedding and non-`none` reranker.
+
+## AutoDL GPU profile
+
+The GPU dependency set is separate in `requirements-chatpro-gpu.txt`. Measured
+candidates and full revisions are recorded in
+`benchmarks/reports/gpu_model_matrix.md`: BGE-small, BGE-M3, multilingual E5,
+English MiniLM, BGE reranker v2 M3 and BGE reranker v2 Gemma. E5 uses its
+official query instruction and passage prefix; Gemma uses the official
+Yes-token logit path. BF16 was numerically stable on compute capability 12.0.
+
+Model cache keys include revision, device, dtype, max length, normalization and
+prefixes. Download/cache paths use fixed snapshots and Hugging Face resumable
+`.incomplete` semantics. GPU adapters halve classified OOM batches and clear
+CUDA memory; other failures propagate. The final Gemma choice improves Hit@5
+over the exact same 100-candidate pool from 0.8205 to 0.9103, while English
+MiniLM is retained as a negative selection result.

@@ -70,6 +70,13 @@ local request controls and concurrent load evidence are recorded, and the
 Windows CI workflow plus final evidence documents are present. M9 remains
 outside this goal.
 
+M8.1 GPU retrieval optimization status (2026-07-18): **complete with one
+documented quality miss**. The AutoDL opt-in profile, fixed dev/test split,
+three chunk configurations, multilingual embedding/reranker matrix, 11-system
+ablation, 60-row real SSE run, GPU load/stability evidence and loopback service
+are reproducible. Held-out retrieval targets passed; generation citation
+precision remained 0.5390 versus the 0.70 goal and is retained as a limitation.
+
 ### M0 - Reproducible upstream baseline
 
 Deliverables:
