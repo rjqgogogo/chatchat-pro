@@ -183,3 +183,5 @@ test.py
 /knowledge_base/samples/content/imi_temeplate.txt
 chatchat/data
 **/data/chatpro/
+benchmarks/sources/qa_v2/
+benchmarks/work/

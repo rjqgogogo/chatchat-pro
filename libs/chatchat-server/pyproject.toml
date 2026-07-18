@@ -46,6 +46,7 @@ elasticsearch = "*"
 numexpr = ">=1" #test
 strsimpy = ">=0.2.1"
 markdownify = ">=0.11.6"
+beautifulsoup4 = ">=4.12.3"
 tqdm = ">=4.66.1"
 websockets = ">=12.0"
 numpy = "~1.24.4"

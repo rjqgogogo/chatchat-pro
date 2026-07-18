@@ -4,6 +4,13 @@
 
 ### Added
 
+- A 24-document public `corpus_v2` source catalog with strict manifest schema,
+  idempotent checksum downloader, bounded retry/curl fallback, source/license
+  metadata, and Git-ignored raw acquisition directory.
+- Four real RapidOCR scanned-document records with line boxes, confidence,
+  engine/version/latency metadata and explicit visual-review pass/fail notes.
+- The `qa_v2` corpus and question-authoring methodology, including the boundary
+  between downloader-managed public files and committed reproducibility data.
 - ChatChat Pro roadmap, environment template and Windows bootstrap script.
 - Local-lite and VPS-full runtime profile definitions.
 - Baseline hardware and dependency audit.
