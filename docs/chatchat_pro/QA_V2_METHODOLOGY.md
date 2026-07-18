@@ -77,7 +77,11 @@ question trigram similarity of `0.60`, zero validator issues and SHA-256 values
 for both corpus and QA files. Re-run the local audit with:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\validate_chatpro_qa_v2.py
+.\.venv\Scripts\python.exe scripts\validate_chatpro_qa_v2.py `
+  --candidate benchmarks\datasets\qa_v2.jsonl `
+  --corpus benchmarks\datasets\corpus_v2.jsonl `
+  --output benchmarks\work\qa_v2_validated.jsonl `
+  --report benchmarks\work\qa_v2_validation.json
 .\.venv\Scripts\python.exe -m pytest libs\chatchat-server\tests\chatchat_pro\test_qa_v2_validation.py -q
 ```
 
