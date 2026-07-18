@@ -222,11 +222,17 @@ def test_sse_stream_ends_with_structured_final_citation_payload():
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/event-stream")
+    assert "event: started" in body
+    assert "event: retrieval" in body
     assert "event: token" in body
     assert "event: final" in body
+    assert body.index("event: started") < body.index("event: retrieval")
+    assert body.index("event: retrieval") < body.index("event: token")
+    assert body.index("event: token") < body.index("event: final")
     assert "doc_1:p2:chunk_1" in body
     token_body, final_body = body.split("event: final", maxsplit=1)
     assert "answer_status" not in token_body
     assert '"claims"' in final_body
     assert "evidence-bound-v3-structured-claims" in final_body
+    assert '"timings_ms"' in final_body
     assert "fake:p1:x" not in final_body

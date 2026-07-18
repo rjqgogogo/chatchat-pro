@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+import json
+from collections import OrderedDict
+from dataclasses import asdict, dataclass, replace
 
 from chatchat_pro.domain.retrieval import QueryType, RetrievalContext, RetrievalResult
 from chatchat_pro.retrieval.search import tokenize
@@ -47,6 +50,7 @@ class ContextPackingResult:
     output_chars: int
     top_k: int
     version: str = PACKING_VERSION
+    cache_hit: bool = False
 
 
 def _similarity(left: str, right: str) -> float:
@@ -69,9 +73,54 @@ def _dynamic_top_k(query_type: QueryType, policy: ContextPackingPolicy) -> int:
 
 
 class ContextPackingService:
-    def __init__(self, policy: ContextPackingPolicy | None = None) -> None:
+    def __init__(
+        self,
+        policy: ContextPackingPolicy | None = None,
+        *,
+        cache_size: int = 512,
+    ) -> None:
         self.policy = policy or ContextPackingPolicy()
         self.version = PACKING_VERSION
+        self.cache_size = max(cache_size, 0)
+        self._cache: OrderedDict[str, ContextPackingResult] = OrderedDict()
+
+    def _cache_key(
+        self,
+        retrieval: RetrievalResult,
+        top_k: int,
+        max_chars: int,
+    ) -> str:
+        payload = {
+            "version": self.version,
+            "policy": asdict(self.policy),
+            "query": retrieval.query,
+            "query_type": retrieval.strategy.query_type.value,
+            "top_k": top_k,
+            "max_chars": max_chars,
+            "contexts": [
+                {
+                    "citation_id": context.citation.citation_id,
+                    "document_id": context.citation.document_id,
+                    "score": context.score,
+                    "text_sha256": hashlib.sha256(
+                        context.text.encode("utf-8")
+                    ).hexdigest(),
+                    "kind": context.kind,
+                    "parent_id": context.parent_id,
+                }
+                for context in retrieval.contexts
+            ],
+        }
+        encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()
+        return hashlib.sha256(encoded).hexdigest()
+
+    def _remember(self, key: str, result: ContextPackingResult) -> None:
+        if not self.cache_size:
+            return
+        self._cache[key] = result
+        self._cache.move_to_end(key)
+        while len(self._cache) > self.cache_size:
+            self._cache.popitem(last=False)
 
     def pack(
         self,
@@ -82,6 +131,11 @@ class ContextPackingService:
     ) -> ContextPackingResult:
         limit = top_k or _dynamic_top_k(retrieval.strategy.query_type, self.policy)
         budget = max_chars or self.policy.max_chars
+        cache_key = self._cache_key(retrieval, limit, budget)
+        cached = self._cache.get(cache_key)
+        if cached is not None:
+            self._cache.move_to_end(cache_key)
+            return replace(cached, cache_hit=True)
         contexts = list(retrieval.contexts)
         if retrieval.strategy.query_type == QueryType.NUMERIC_TABLE:
             contexts = sorted(
@@ -197,7 +251,7 @@ class ContextPackingService:
                     reason="ranked_evidence",
                 )
             )
-        return ContextPackingResult(
+        result = ContextPackingResult(
             contexts=output,
             citation_aliases=aliases,
             records=records,
@@ -206,3 +260,5 @@ class ContextPackingService:
             output_chars=used_chars,
             top_k=limit,
         )
+        self._remember(cache_key, result)
+        return result

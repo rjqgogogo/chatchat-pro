@@ -140,6 +140,9 @@ def _model_adapters(settings: ChatProSettings):
             settings.llm_base_url,
             llm_key,
             model=settings.chat_model,
+            connect_timeout_seconds=settings.model_connect_timeout_seconds,
+            read_timeout_seconds=settings.model_read_timeout_seconds,
+            max_tokens=settings.generation_max_tokens,
         )
     else:
         chat_model = LocalEvidenceChatClient()
@@ -188,6 +191,7 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
         sufficiency_policy=EvidenceSufficiencyPolicy(
             threshold=settings.evidence_sufficiency_threshold
         ),
+        total_deadline_seconds=settings.generation_total_deadline_seconds,
     )
     jwt_auth = JWTAuthenticator(_jwt_secret(settings))
     tenancy = SQLiteTenancyStore(Path(paths["database"]))

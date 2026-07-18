@@ -96,3 +96,4 @@ class RetrievalResult(BaseModel):
     expanded_queries: list[str]
     contexts: list[RetrievalContext]
     reranker_fallback: bool = False
+    timings_ms: dict[str, float] = Field(default_factory=dict)

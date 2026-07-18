@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from typing import Protocol
 
@@ -67,12 +68,15 @@ class HybridRetrievalPipeline:
     async def retrieve(
         self, query: str, scope: RetrievalScope, *, top_k: int = 5
     ) -> RetrievalResult:
+        started = time.perf_counter()
         strategy = self.router.route(query)
         queries = [query]
         if strategy.expand and self.enable_multi_query:
             queries.extend(await self.expander.expand(query, self.enable_hyde))
         queries = list(dict.fromkeys(item.strip() for item in queries if item.strip()))
+        preprocess_ms = (time.perf_counter() - started) * 1000
 
+        retrieval_started = time.perf_counter()
         ranked_lists: list[list[RetrievalCandidate]] = []
         weights: list[float] = []
         for expanded_query in queries:
@@ -89,8 +93,10 @@ class HybridRetrievalPipeline:
                 ranked_lists.append(vector_results)
                 weights.append(strategy.vector_weight)
         fused = reciprocal_rank_fusion(ranked_lists, rrf_k=self.rrf_k, weights=weights)
+        retrieval_ms = (time.perf_counter() - retrieval_started) * 1000
 
         reranker_fallback = False
+        rerank_started = time.perf_counter()
         if self.reranker is not None and fused:
             try:
                 scores = await self.reranker.rerank(
@@ -107,7 +113,9 @@ class HybridRetrievalPipeline:
                 )
             except Exception:
                 reranker_fallback = True
+        rerank_ms = (time.perf_counter() - rerank_started) * 1000
 
+        packing_started = time.perf_counter()
         contexts: list[RetrievalContext] = []
         seen_text: set[str] = set()
         used_chars = 0
@@ -143,10 +151,17 @@ class HybridRetrievalPipeline:
             used_chars += len(candidate.text)
             if len(contexts) >= top_k:
                 break
+        packing_ms = (time.perf_counter() - packing_started) * 1000
         return RetrievalResult(
             query=query,
             strategy=strategy,
             expanded_queries=queries[1:],
             contexts=contexts,
             reranker_fallback=reranker_fallback,
+            timings_ms={
+                "query_preprocess_ms": preprocess_ms,
+                "retrieval_ms": retrieval_ms,
+                "rerank_ms": rerank_ms,
+                "retrieval_context_assembly_ms": packing_ms,
+            },
         )

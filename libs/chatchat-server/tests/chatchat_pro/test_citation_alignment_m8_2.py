@@ -131,6 +131,12 @@ async def test_multilingual_reranker_can_align_cross_language_claim_in_one_batch
     assert result.records[0].reranker_score == 4.2
     assert result.records[1].supported is False
 
+    cached = await service.align(
+        [_claim("该框架提供异步 HTTP 客户端", ["direct", "other"])], contexts
+    )
+    assert cached.cache_hit is True
+    assert len(reranker.calls) == 1
+
 
 @pytest.mark.asyncio
 async def test_reranker_failure_is_redacted_and_falls_back_to_deterministic():

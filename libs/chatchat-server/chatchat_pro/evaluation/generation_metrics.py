@@ -222,6 +222,10 @@ def calculate_generation_metrics(
     false_refusals = sum(_is_refusal(row) for row in answerable)
     latencies = [float(row.get("latency_ms", 0.0)) for row in rows]
     first_events = [float(row.get("first_event_latency_ms", 0.0)) for row in rows]
+    first_tokens = [
+        float(row.get("first_token_latency_ms", row.get("latency_ms", 0.0)))
+        for row in rows
+    ]
     relevance = [float(row.get("answer_relevance", 0.0)) for row in answerable]
     output: dict[str, Any] = {
         "count": len(rows),
@@ -256,6 +260,8 @@ def calculate_generation_metrics(
         "latency_p99_ms": percentile(latencies, 0.99),
         "first_event_latency_p50_ms": percentile(first_events, 0.50),
         "first_event_latency_p95_ms": percentile(first_events, 0.95),
+        "first_token_latency_p50_ms": percentile(first_tokens, 0.50),
+        "first_token_latency_p95_ms": percentile(first_tokens, 0.95),
     }
     output.update(
         _citation_metrics(

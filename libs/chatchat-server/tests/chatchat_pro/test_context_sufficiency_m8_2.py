@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
@@ -10,6 +11,7 @@ from chatchat_pro.domain.retrieval import (
     QueryType,
     RetrievalContext,
     RetrievalResult,
+    RetrievalScope,
 )
 from chatchat_pro.generation.context_packing import (
     ContextPackingPolicy,
@@ -85,6 +87,10 @@ def test_context_packing_deduplicates_and_merges_parent_with_stable_aliases():
     assert "[相邻证据 sibling]" in result.contexts[0].text
     assert result.citation_aliases == {"dup": "a", "sibling": "a"}
     assert [record.action for record in result.records] == ["keep", "alias", "merge"]
+
+    cached = packer.pack(_retrieval(contexts), top_k=3)
+    assert cached.cache_hit is True
+    assert cached.contexts == result.contexts
 
 
 def test_numeric_table_is_promoted_and_multi_hop_preserves_source_diversity():
@@ -246,3 +252,35 @@ async def test_generator_persists_context_packing_before_after_audit():
         "keep",
         "alias",
     ]
+
+
+class SlowRetriever:
+    async def retrieve(self, query, scope, *, top_k=5):
+        del query, scope, top_k
+        await asyncio.sleep(0.02)
+        return _retrieval([])
+
+
+@pytest.mark.asyncio
+async def test_total_deadline_returns_typed_final_error_without_model_call():
+    model = NeverCalledModel()
+    generator = EvidenceBoundGenerator(
+        model,
+        retriever=SlowRetriever(),
+        total_deadline_seconds=0.001,
+    )
+
+    events = [
+        event
+        async for event in generator.chat_stream(
+            "question",
+            RetrievalScope(tenant_id="tenant", knowledge_base_id="kb"),
+        )
+    ]
+    final = json.loads(events[-1]["data"])["answer"]
+
+    assert [event["event"] for event in events] == ["started", "final"]
+    assert final["status"] == "validation_failed"
+    assert final["validator_errors"] == ["total_deadline_exceeded"]
+    assert final["timings_ms"]["total_ms"] > 0
+    assert model.calls == 0

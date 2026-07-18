@@ -51,6 +51,10 @@ class ChatProSettings(BaseSettings):
     alignment_reranker_threshold: float = 0.0
     evidence_sufficiency_threshold: float = 0.0
     generation_context_budget_chars: int = Field(default=6_000, ge=256)
+    generation_max_tokens: int = Field(default=900, ge=64, le=4_096)
+    model_connect_timeout_seconds: float = Field(default=15.0, gt=0)
+    model_read_timeout_seconds: float = Field(default=90.0, gt=0)
+    generation_total_deadline_seconds: float = Field(default=100.0, gt=0)
 
     database_url: str = "sqlite:///./data/chatpro.db"
     vector_backend: Literal["faiss", "chroma", "milvus", "memory"] = "faiss"
@@ -107,6 +111,8 @@ class ChatProSettings(BaseSettings):
                 "alignment_reranker_threshold": self.alignment_reranker_threshold,
                 "evidence_sufficiency_threshold": self.evidence_sufficiency_threshold,
                 "context_budget_chars": self.generation_context_budget_chars,
+                "max_tokens": self.generation_max_tokens,
+                "total_deadline_seconds": self.generation_total_deadline_seconds,
             },
         }
 

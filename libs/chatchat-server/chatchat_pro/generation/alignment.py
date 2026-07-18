@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
+from collections import OrderedDict
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Protocol
 
 from chatchat_pro.domain.generation import (
@@ -88,6 +91,7 @@ class CitationAlignmentResult:
     removed_claim_indexes: list[int]
     score: float
     errors: list[str]
+    cache_hit: bool = False
 
 
 def _contains_any(text: str, markers: Sequence[str]) -> bool:
@@ -183,18 +187,65 @@ class CitationAlignmentService:
         reranker: AlignmentReranker | None = None,
         nli: AlignmentNLI | None = None,
         citation_aliases: Mapping[str, str] | None = None,
+        cache_size: int = 2_048,
     ) -> None:
         self.policy = policy or AlignmentPolicy()
         self.reranker = reranker
         self.nli = nli
         self.citation_aliases = dict(citation_aliases or {})
         self.version = ALIGNMENT_VERSION
+        self.cache_size = max(cache_size, 0)
+        self._cache: OrderedDict[str, CitationAlignmentResult] = OrderedDict()
+
+    def _cache_key(
+        self,
+        claims: Sequence[GeneratedClaim],
+        contexts: Sequence[RetrievalContext],
+    ) -> str:
+        verifier_identity = [
+            {
+                "type": type(verifier).__name__ if verifier is not None else None,
+                "model_id": getattr(verifier, "model_id", None),
+                "revision": getattr(verifier, "revision", None),
+            }
+            for verifier in (self.reranker, self.nli)
+        ]
+        payload = {
+            "version": self.version,
+            "policy": asdict(self.policy),
+            "verifier": verifier_identity,
+            "claims": [claim.model_dump(mode="json") for claim in claims],
+            "contexts": [
+                {
+                    "citation_id": context.citation.citation_id,
+                    "text_sha256": hashlib.sha256(
+                        context.text.encode("utf-8")
+                    ).hexdigest(),
+                }
+                for context in contexts
+            ],
+        }
+        encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()
+        return hashlib.sha256(encoded).hexdigest()
+
+    def _remember(self, key: str, result: CitationAlignmentResult) -> None:
+        if not self.cache_size:
+            return
+        self._cache[key] = result
+        self._cache.move_to_end(key)
+        while len(self._cache) > self.cache_size:
+            self._cache.popitem(last=False)
 
     async def align(
         self,
         claims: Sequence[GeneratedClaim],
         contexts: Sequence[RetrievalContext],
     ) -> CitationAlignmentResult:
+        cache_key = self._cache_key(claims, contexts)
+        cached = self._cache.get(cache_key)
+        if cached is not None:
+            self._cache.move_to_end(cache_key)
+            return replace(cached, cache_hit=True)
         context_by_id = {
             context.citation.citation_id: context for context in contexts
         }
@@ -304,13 +355,15 @@ class CitationAlignmentService:
                 )
             )
         score = sum(record.supported for record in records) / max(len(records), 1)
-        return CitationAlignmentResult(
+        result = CitationAlignmentResult(
             claims=output_claims,
             records=records,
             removed_claim_indexes=removed,
             score=score,
             errors=errors,
         )
+        self._remember(cache_key, result)
+        return result
 
 
 def calibrate_alignment_threshold(

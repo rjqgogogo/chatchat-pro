@@ -59,6 +59,20 @@ class ContextPackingAuditRecord(BaseModel):
     target_citation_id: str | None = None
 
 
+class GenerationTiming(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query_preprocess_ms: float = Field(default=0.0, ge=0)
+    retrieval_ms: float = Field(default=0.0, ge=0)
+    rerank_ms: float = Field(default=0.0, ge=0)
+    context_packing_ms: float = Field(default=0.0, ge=0)
+    model_connection_ms: float = Field(default=0.0, ge=0)
+    generation_ms: float = Field(default=0.0, ge=0)
+    structured_parse_ms: float = Field(default=0.0, ge=0)
+    citation_validation_ms: float = Field(default=0.0, ge=0)
+    total_ms: float = Field(default=0.0, ge=0)
+
+
 class GeneratedAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -88,6 +102,9 @@ class GeneratedAnswer(BaseModel):
     context_packing_records: list[ContextPackingAuditRecord] = Field(
         default_factory=list
     )
+    context_packing_cache_hit: bool = False
+    alignment_cache_hit: bool = False
+    timings_ms: GenerationTiming = Field(default_factory=GenerationTiming)
 
 
 class TokenEvent(BaseModel):
@@ -95,6 +112,20 @@ class TokenEvent(BaseModel):
 
     type: Literal["token"] = "token"
     delta: str
+
+
+class StartedEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["started"] = "started"
+
+
+class RetrievalEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["retrieval"] = "retrieval"
+    context_count: int = Field(ge=0)
+    elapsed_ms: float = Field(ge=0)
 
 
 class FinalEvent(BaseModel):

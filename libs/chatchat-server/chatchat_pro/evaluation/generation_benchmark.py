@@ -104,6 +104,12 @@ def _write_raw(path: Path, rows: list[dict[str, Any]]) -> None:
     )
 
 
+def _stage_values(rows: list[dict[str, Any]], stage: str) -> list[float]:
+    return [
+        float(row.get("timings_ms", {}).get(stage, 0.0)) for row in rows
+    ]
+
+
 def select_subset(
     examples: list[QAExampleV2], per_category: int = 3
 ) -> list[QAExampleV2]:
@@ -257,12 +263,15 @@ async def evaluate_generation(
         started = time.perf_counter()
         events: list[dict[str, str]] = []
         first_event_latency_ms: float | None = None
+        first_token_latency_ms: float | None = None
         async for event in generator.chat_stream(
             example.question,
             RetrievalScope(tenant_id="eval", knowledge_base_id="qa_v2"),
         ):
             if first_event_latency_ms is None:
                 first_event_latency_ms = (time.perf_counter() - started) * 1000
+            if event["event"] == "token" and first_token_latency_ms is None:
+                first_token_latency_ms = (time.perf_counter() - started) * 1000
             events.append(event)
         latency_ms = (time.perf_counter() - started) * 1000
         final = json.loads(events[-1]["data"])["answer"]
@@ -310,6 +319,10 @@ async def evaluate_generation(
                 "context_chars_before": final.get("context_chars_before"),
                 "context_chars_after": final.get("context_chars_after"),
                 "context_packing_records": final.get("context_packing_records", []),
+                "context_packing_cache_hit": final.get(
+                    "context_packing_cache_hit", False
+                ),
+                "alignment_cache_hit": final.get("alignment_cache_hit", False),
                 "predicted_citation_ids": sorted(predicted),
                 "expected_citation_ids": sorted(expected),
                 "retrieved_chunk_ids": retrieved_ids,
@@ -328,8 +341,13 @@ async def evaluate_generation(
                 "prompt_token_estimate": prompt_token_estimate,
                 "output_character_count": len(text),
                 "stream_event_count": len(events),
+                "token_event_count": sum(
+                    event["event"] == "token" for event in events
+                ),
                 "first_event_latency_ms": first_event_latency_ms or latency_ms,
+                "first_token_latency_ms": first_token_latency_ms or latency_ms,
                 "latency_ms": latency_ms,
+                "timings_ms": final.get("timings_ms", {}),
                 "refused": _is_refusal(final),
                 "failure_type": failure_type,
         }
@@ -391,8 +409,20 @@ async def evaluate_generation(
             "latency_p95_ms": percentile(
                 [row["latency_ms"] for row in rows], 0.95
             ),
+            "latency_p99_ms": percentile(
+                [row["latency_ms"] for row in rows], 0.99
+            ),
             "first_event_latency_p50_ms": percentile(
                 [row["first_event_latency_ms"] for row in rows], 0.50
+            ),
+            "first_event_latency_p95_ms": percentile(
+                [row["first_event_latency_ms"] for row in rows], 0.95
+            ),
+            "first_token_latency_p50_ms": percentile(
+                [row["first_token_latency_ms"] for row in rows], 0.50
+            ),
+            "first_token_latency_p95_ms": percentile(
+                [row["first_token_latency_ms"] for row in rows], 0.95
             ),
             "output_token_count_estimate": sum(
                 row["token_count_estimate"] for row in rows
@@ -400,11 +430,49 @@ async def evaluate_generation(
             "input_token_count_estimate": sum(
                 row.get("prompt_token_estimate", 0) for row in rows
             ),
-            "streaming_rows": sum(row["stream_event_count"] > 1 for row in rows),
+            "streaming_rows": sum(row.get("token_event_count", 0) > 0 for row in rows),
             "failure_types": {
                 name: sum(row.get("failure_type", "unknown") == name for row in rows)
                 for name in sorted({row.get("failure_type", "unknown") for row in rows})
             },
+            "latency_stages_ms": {
+                stage: {
+                    "p50": percentile(
+                        _stage_values(rows, stage),
+                        0.50,
+                    ),
+                    "p95": percentile(
+                        _stage_values(rows, stage),
+                        0.95,
+                    ),
+                    "p99": percentile(
+                        _stage_values(rows, stage),
+                        0.99,
+                    ),
+                }
+                for stage in (
+                    "query_preprocess_ms",
+                    "retrieval_ms",
+                    "rerank_ms",
+                    "context_packing_ms",
+                    "model_connection_ms",
+                    "generation_ms",
+                    "structured_parse_ms",
+                    "citation_validation_ms",
+                    "total_ms",
+                )
+            },
+            "slow_requests": [
+                {
+                    "example_id": row["example_id"],
+                    "latency_ms": row["latency_ms"],
+                    "status": row["status"],
+                    "failure_type": row.get("failure_type"),
+                }
+                for row in sorted(
+                    rows, key=lambda item: float(item["latency_ms"]), reverse=True
+                )[:10]
+            ],
         },
         "by_category": _category_metrics(rows),
     }

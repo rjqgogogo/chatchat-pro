@@ -17,6 +17,10 @@
 - Explainable evidence-sufficiency features/calibration and generation-only
   context packing with dynamic Top3/5/8, table/source diversity, duplicate and
   same-parent merging, stable citation aliases, budgets, and before/after audit.
+- End-to-end generation stage timings, immediate started/retrieval SSE events,
+  provider versus validated-token latency, pooled HTTP clients, bounded output,
+  classified 429/5xx/transport retry, total deadlines, and deterministic
+  context/alignment LRU caches.
 
 - AutoDL RTX 5090 bootstrap/activation/doctor scripts, an isolated CUDA 12.8
   Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.

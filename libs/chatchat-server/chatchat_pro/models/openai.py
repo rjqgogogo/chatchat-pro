@@ -8,12 +8,26 @@ import json
 import math
 import re
 from collections.abc import AsyncIterator
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
 
 def _endpoint(base_url: str, resource: str) -> str:
     return f"{base_url.rstrip('/')}/{resource.lstrip('/')}"
+
+
+def _safe_url(value: str) -> str:
+    parsed = urlsplit(value)
+    hostname = parsed.hostname or ""
+    port = f":{parsed.port}" if parsed.port else ""
+    return urlunsplit((parsed.scheme, f"{hostname}{port}", parsed.path, "", ""))
+
+
+class ModelServiceError(RuntimeError):
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
 
 
 class OpenAIEmbeddingClient:
@@ -56,17 +70,59 @@ class OpenAIChatClient:
         model: str,
         client: httpx.AsyncClient | None = None,
         retries: int = 2,
+        connect_timeout_seconds: float = 15.0,
+        read_timeout_seconds: float = 90.0,
+        max_tokens: int = 900,
+        temperature: float = 0.0,
     ) -> None:
         if retries < 0:
             raise ValueError("retries must be non-negative")
         self.base_url = base_url
         self._api_key = api_key
         self.model = model
-        self.client = client or httpx.AsyncClient(timeout=120)
+        self.client = client or httpx.AsyncClient(
+            timeout=httpx.Timeout(
+                connect=connect_timeout_seconds,
+                read=read_timeout_seconds,
+                write=30.0,
+                pool=15.0,
+            ),
+            limits=httpx.Limits(max_connections=32, max_keepalive_connections=16),
+        )
         self.retries = retries
+        self.max_tokens = max_tokens
+        self.temperature = temperature
 
     def __repr__(self) -> str:
-        return f"OpenAIChatClient(base_url={self.base_url!r}, model={self.model!r})"
+        return (
+            f"OpenAIChatClient(base_url={_safe_url(self.base_url)!r}, "
+            f"model={self.model!r})"
+        )
+
+    def _payload(
+        self, messages: list[dict[str, str]], *, stream: bool
+    ) -> dict[str, object]:
+        return {
+            "model": self.model,
+            "messages": messages,
+            "stream": stream,
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+        }
+
+    @staticmethod
+    def _retryable_status(status_code: int) -> bool:
+        return status_code == 429 or 500 <= status_code < 600
+
+    @staticmethod
+    async def _backoff(attempt: int, response: httpx.Response | None = None) -> None:
+        delay = min(2.0, 0.25 * (2**attempt))
+        if response is not None:
+            try:
+                delay = min(2.0, max(delay, float(response.headers["retry-after"])))
+            except (KeyError, ValueError):
+                pass
+        await asyncio.sleep(delay)
 
     async def complete(self, messages: list[dict[str, str]]) -> str:
         for attempt in range(self.retries + 1):
@@ -74,14 +130,22 @@ class OpenAIChatClient:
                 response = await self.client.post(
                     _endpoint(self.base_url, "chat/completions"),
                     headers={"Authorization": f"Bearer {self._api_key}"},
-                    json={"model": self.model, "messages": messages, "stream": False},
+                    json=self._payload(messages, stream=False),
                 )
                 response.raise_for_status()
-                return str(response.json()["choices"][0]["message"]["content"])
-            except httpx.TransportError:
+                try:
+                    return str(response.json()["choices"][0]["message"]["content"])
+                except (KeyError, TypeError, ValueError, IndexError) as exc:
+                    raise ModelServiceError("invalid_response_schema") from exc
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if attempt >= self.retries or not self._retryable_status(status):
+                    raise ModelServiceError(f"http_{status}") from None
+                await self._backoff(attempt, exc.response)
+            except httpx.TransportError as exc:
                 if attempt >= self.retries:
-                    raise
-                await asyncio.sleep(0.5 * (2**attempt))
+                    raise ModelServiceError("transport_error") from exc
+                await self._backoff(attempt)
         raise RuntimeError("unreachable")
 
     async def stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
@@ -92,7 +156,7 @@ class OpenAIChatClient:
                     "POST",
                     _endpoint(self.base_url, "chat/completions"),
                     headers={"Authorization": f"Bearer {self._api_key}"},
-                    json={"model": self.model, "messages": messages, "stream": True},
+                    json=self._payload(messages, stream=True),
                 ) as response:
                     response.raise_for_status()
                     async for line in response.aiter_lines():
@@ -101,18 +165,37 @@ class OpenAIChatClient:
                         data = line.removeprefix("data:").strip()
                         if data == "[DONE]":
                             return
-                        payload = json.loads(data)
-                        delta = payload["choices"][0].get("delta", {}).get(
-                            "content", ""
-                        )
+                        try:
+                            payload = json.loads(data)
+                            delta = payload["choices"][0].get("delta", {}).get(
+                                "content", ""
+                            )
+                        except (
+                            json.JSONDecodeError,
+                            KeyError,
+                            TypeError,
+                            IndexError,
+                        ) as exc:
+                            raise ModelServiceError("invalid_stream_schema") from exc
                         if delta:
                             yielded = True
                             yield str(delta)
                     return
-            except httpx.TransportError:
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if (
+                    yielded
+                    or attempt >= self.retries
+                    or not self._retryable_status(status)
+                ):
+                    raise ModelServiceError(f"http_{status}") from None
+                await self._backoff(attempt, exc.response)
+            except httpx.TransportError as exc:
                 if yielded or attempt >= self.retries:
-                    raise
-                await asyncio.sleep(0.5 * (2**attempt))
+                    raise ModelServiceError(
+                        "stream_interrupted" if yielded else "transport_error"
+                    ) from exc
+                await self._backoff(attempt)
 
 
 class HashEmbeddingClient:
