@@ -19,7 +19,7 @@ benchmark artifacts).
 
 The qa_v1 run at
 [`benchmarks/runs/20260718-173211`](../../benchmarks/runs/20260718-173211/)
-is retained as deterministic regression evidence. It records commit `c0487e0`,
+is retained as deterministic regression evidence. It records commit `0021ef5`,
 while the real-model qa_v2 run records model IDs and the four-way configuration.
 The repository scan found no tracked `.env`, database, runtime index, model
 weight or credential value. External upstream model/database suites are
