@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-07-18T21:53:55.248030+00:00",
+  "git_commit": "f424b6b596a390c75c22f10dec9628c0cb5e6d4a",
+  "python": "3.11.15",
+  "platform": "Linux-5.15.0-119-generic-x86_64-with-glibc2.35",
+  "gpu": {
+    "available": true,
+    "name": "NVIDIA GeForce RTX 5090",
+    "total_memory_bytes": 33668988928,
+    "torch": "2.7.1+cu128",
+    "cuda": "12.8"
+  },
+  "proxy_enabled": false,
+  "selection": "all"
+}

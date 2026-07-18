@@ -1,0 +1,114 @@
+{
+  "latency_p50_ms": 2201.279055327177,
+  "latency_p95_ms": 6135.072194039822,
+  "latency_p99_ms": 7467.33059361577,
+  "stages_ms": {
+    "query_preprocess_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+    },
+    "retrieval_ms": {
+      "p50": 0.31625479459762573,
+      "p95": 0.3455057740211487,
+      "p99": 0.3506578505039215
+    },
+    "rerank_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+    },
+    "context_packing_ms": {
+      "p50": 0.9871460497379303,
+      "p95": 2.9682479798793793,
+      "p99": 3.7209056317806244
+    },
+    "model_connection_ms": {
+      "p50": 765.8122219145298,
+      "p95": 1176.7182238399982,
+      "p99": 1270.796362310648
+    },
+    "generation_ms": {
+      "p50": 2198.2072219252586,
+      "p95": 6132.139675319195,
+      "p99": 7463.252391666174
+    },
+    "structured_parse_ms": {
+      "p50": 0.1463182270526886,
+      "p95": 0.21489709615707397,
+      "p99": 0.3696642816066742
+    },
+    "citation_validation_ms": {
+      "p50": 0.1869499683380127,
+      "p95": 0.2986788749694824,
+      "p99": 0.3130771219730377
+    },
+    "total_ms": {
+      "p50": 2200.873825699091,
+      "p95": 6134.552091360092,
+      "p99": 7466.9647216796875
+    }
+  },
+  "slow_requests": [
+    {
+      "example_id": "qa_v2_072",
+      "latency_ms": 16410.3000536561,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_098",
+      "latency_ms": 7467.33059361577,
+      "status": "answered",
+      "failure_type": "none"
+    },
+    {
+      "example_id": "qa_v2_104",
+      "latency_ms": 6258.230913430452,
+      "status": "answered",
+      "failure_type": "none"
+    },
+    {
+      "example_id": "qa_v2_071",
+      "latency_ms": 6135.072194039822,
+      "status": "answered",
+      "failure_type": "none"
+    },
+    {
+      "example_id": "qa_v2_073",
+      "latency_ms": 5210.866387933493,
+      "status": "answered",
+      "failure_type": "none"
+    },
+    {
+      "example_id": "qa_v2_096",
+      "latency_ms": 5175.368137657642,
+      "status": "partial",
+      "failure_type": "citation_mapping_mismatch"
+    },
+    {
+      "example_id": "qa_v2_106",
+      "latency_ms": 4619.237627834082,
+      "status": "answered",
+      "failure_type": "none"
+    },
+    {
+      "example_id": "qa_v2_088",
+      "latency_ms": 4482.360068708658,
+      "status": "answered",
+      "failure_type": "none"
+    },
+    {
+      "example_id": "qa_v2_095",
+      "latency_ms": 4253.629054874182,
+      "status": "partial",
+      "failure_type": "retrieval_expected_evidence_missing"
+    },
+    {
+      "example_id": "qa_v2_078",
+      "latency_ms": 4244.308289140463,
+      "status": "answered",
+      "failure_type": "none"
+    }
+  ]
+}

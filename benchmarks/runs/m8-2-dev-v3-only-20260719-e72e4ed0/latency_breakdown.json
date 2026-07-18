@@ -1,0 +1,114 @@
+{
+  "latency_p50_ms": 6700.291842222214,
+  "latency_p95_ms": 25084.643688052893,
+  "latency_p99_ms": 26579.659540206194,
+  "stages_ms": {
+    "query_preprocess_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+    },
+    "retrieval_ms": {
+      "p50": 0.3210194408893585,
+      "p95": 0.4812292754650116,
+      "p99": 0.7519684731960297
+    },
+    "rerank_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+    },
+    "context_packing_ms": {
+      "p50": 0.0021085143089294434,
+      "p95": 0.00527501106262207,
+      "p99": 0.005766749382019043
+    },
+    "model_connection_ms": {
+      "p50": 5708.257675170898,
+      "p95": 14704.748935997486,
+      "p99": 15231.499772518873
+    },
+    "generation_ms": {
+      "p50": 6698.888763785362,
+      "p95": 14704.748935997486,
+      "p99": 15231.499772518873
+    },
+    "structured_parse_ms": {
+      "p50": 0.19618868827819824,
+      "p95": 12879.609819501638,
+      "p99": 14634.205725044012
+    },
+    "citation_validation_ms": {
+      "p50": 0.18851831555366516,
+      "p95": 0.2520047128200531,
+      "p99": 0.28423964977264404
+    },
+    "total_ms": {
+      "p50": 6699.941258877516,
+      "p95": 25084.318678826094,
+      "p99": 26579.171404242516
+    }
+  },
+  "slow_requests": [
+    {
+      "example_id": "qa_v2_107",
+      "latency_ms": 29679.972276091576,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_067",
+      "latency_ms": 26579.659540206194,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_078",
+      "latency_ms": 25764.51025158167,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_073",
+      "latency_ms": 25084.643688052893,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_071",
+      "latency_ms": 25001.02188438177,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_088",
+      "latency_ms": 24646.996553987265,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_092",
+      "latency_ms": 23904.779009521008,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_072",
+      "latency_ms": 22911.604057997465,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_090",
+      "latency_ms": 22244.26769465208,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    },
+    {
+      "example_id": "qa_v2_033",
+      "latency_ms": 21091.658256947994,
+      "status": "validation_failed",
+      "failure_type": "generation_or_validation_refusal"
+    }
+  ]
+}

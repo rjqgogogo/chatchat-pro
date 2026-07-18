@@ -1,0 +1,430 @@
+{
+  "selected_on": "dev",
+  "split_path": "/root/autodl-tmp/chatchat-pro/benchmarks/datasets/qa_v2_split.jsonl",
+  "row_count": 60,
+  "alignment_pair_count": 104,
+  "sufficiency_sample_count": 0,
+  "alignment": {
+    "threshold": 16.25,
+    "false_accept_rate": 0.046511627906976744,
+    "false_refusal_rate": 0.9344262295081968,
+    "confusion": {
+      "true_accept": 4,
+      "true_refusal": 41,
+      "false_accept": 2,
+      "false_refusal": 57
+    },
+    "curve": [
+      {
+        "threshold": 4.562499999,
+        "false_accept_rate": 1.0,
+        "false_refusal_rate": 0.0
+      },
+      {
+        "threshold": 4.5625,
+        "false_accept_rate": 1.0,
+        "false_refusal_rate": 0.0
+      },
+      {
+        "threshold": 5.3125,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.0
+      },
+      {
+        "threshold": 5.5625,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.01639344262295082
+      },
+      {
+        "threshold": 5.9375,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.03278688524590164
+      },
+      {
+        "threshold": 6.375,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.04918032786885246
+      },
+      {
+        "threshold": 6.40625,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.06557377049180328
+      },
+      {
+        "threshold": 6.4375,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.08196721311475409
+      },
+      {
+        "threshold": 6.875,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.09836065573770492
+      },
+      {
+        "threshold": 7.0625,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.11475409836065574
+      },
+      {
+        "threshold": 7.1875,
+        "false_accept_rate": 0.9767441860465116,
+        "false_refusal_rate": 0.13114754098360656
+      },
+      {
+        "threshold": 7.25,
+        "false_accept_rate": 0.9534883720930233,
+        "false_refusal_rate": 0.13114754098360656
+      },
+      {
+        "threshold": 7.46875,
+        "false_accept_rate": 0.9534883720930233,
+        "false_refusal_rate": 0.14754098360655737
+      },
+      {
+        "threshold": 7.75,
+        "false_accept_rate": 0.9534883720930233,
+        "false_refusal_rate": 0.16393442622950818
+      },
+      {
+        "threshold": 7.9375,
+        "false_accept_rate": 0.9302325581395349,
+        "false_refusal_rate": 0.18032786885245902
+      },
+      {
+        "threshold": 8.375,
+        "false_accept_rate": 0.9069767441860465,
+        "false_refusal_rate": 0.18032786885245902
+      },
+      {
+        "threshold": 8.875,
+        "false_accept_rate": 0.8604651162790697,
+        "false_refusal_rate": 0.18032786885245902
+      },
+      {
+        "threshold": 9.0,
+        "false_accept_rate": 0.8372093023255814,
+        "false_refusal_rate": 0.19672131147540983
+      },
+      {
+        "threshold": 9.125,
+        "false_accept_rate": 0.813953488372093,
+        "false_refusal_rate": 0.19672131147540983
+      },
+      {
+        "threshold": 9.1875,
+        "false_accept_rate": 0.7906976744186046,
+        "false_refusal_rate": 0.21311475409836064
+      },
+      {
+        "threshold": 9.3125,
+        "false_accept_rate": 0.7674418604651163,
+        "false_refusal_rate": 0.22950819672131148
+      },
+      {
+        "threshold": 9.375,
+        "false_accept_rate": 0.7674418604651163,
+        "false_refusal_rate": 0.2459016393442623
+      },
+      {
+        "threshold": 9.5,
+        "false_accept_rate": 0.7674418604651163,
+        "false_refusal_rate": 0.2786885245901639
+      },
+      {
+        "threshold": 9.5625,
+        "false_accept_rate": 0.7674418604651163,
+        "false_refusal_rate": 0.29508196721311475
+      },
+      {
+        "threshold": 9.625,
+        "false_accept_rate": 0.7441860465116279,
+        "false_refusal_rate": 0.29508196721311475
+      },
+      {
+        "threshold": 10.0625,
+        "false_accept_rate": 0.7209302325581395,
+        "false_refusal_rate": 0.3114754098360656
+      },
+      {
+        "threshold": 10.125,
+        "false_accept_rate": 0.7209302325581395,
+        "false_refusal_rate": 0.32786885245901637
+      },
+      {
+        "threshold": 10.3125,
+        "false_accept_rate": 0.7209302325581395,
+        "false_refusal_rate": 0.3442622950819672
+      },
+      {
+        "threshold": 10.4375,
+        "false_accept_rate": 0.7209302325581395,
+        "false_refusal_rate": 0.36065573770491804
+      },
+      {
+        "threshold": 10.6875,
+        "false_accept_rate": 0.6976744186046512,
+        "false_refusal_rate": 0.36065573770491804
+      },
+      {
+        "threshold": 10.75,
+        "false_accept_rate": 0.6976744186046512,
+        "false_refusal_rate": 0.39344262295081966
+      },
+      {
+        "threshold": 11.0,
+        "false_accept_rate": 0.6744186046511628,
+        "false_refusal_rate": 0.39344262295081966
+      },
+      {
+        "threshold": 11.4375,
+        "false_accept_rate": 0.6511627906976745,
+        "false_refusal_rate": 0.39344262295081966
+      },
+      {
+        "threshold": 11.625,
+        "false_accept_rate": 0.6511627906976745,
+        "false_refusal_rate": 0.4098360655737705
+      },
+      {
+        "threshold": 11.6875,
+        "false_accept_rate": 0.6511627906976745,
+        "false_refusal_rate": 0.4262295081967213
+      },
+      {
+        "threshold": 11.75,
+        "false_accept_rate": 0.6511627906976745,
+        "false_refusal_rate": 0.4426229508196721
+      },
+      {
+        "threshold": 11.875,
+        "false_accept_rate": 0.6046511627906976,
+        "false_refusal_rate": 0.4426229508196721
+      },
+      {
+        "threshold": 11.9375,
+        "false_accept_rate": 0.6046511627906976,
+        "false_refusal_rate": 0.45901639344262296
+      },
+      {
+        "threshold": 12.0,
+        "false_accept_rate": 0.6046511627906976,
+        "false_refusal_rate": 0.47540983606557374
+      },
+      {
+        "threshold": 12.0625,
+        "false_accept_rate": 0.6046511627906976,
+        "false_refusal_rate": 0.4918032786885246
+      },
+      {
+        "threshold": 12.1875,
+        "false_accept_rate": 0.6046511627906976,
+        "false_refusal_rate": 0.5081967213114754
+      },
+      {
+        "threshold": 12.3125,
+        "false_accept_rate": 0.5813953488372093,
+        "false_refusal_rate": 0.5081967213114754
+      },
+      {
+        "threshold": 12.4375,
+        "false_accept_rate": 0.5813953488372093,
+        "false_refusal_rate": 0.5245901639344263
+      },
+      {
+        "threshold": 12.5,
+        "false_accept_rate": 0.5581395348837209,
+        "false_refusal_rate": 0.5409836065573771
+      },
+      {
+        "threshold": 12.5625,
+        "false_accept_rate": 0.5581395348837209,
+        "false_refusal_rate": 0.5573770491803278
+      },
+      {
+        "threshold": 12.75,
+        "false_accept_rate": 0.5348837209302325,
+        "false_refusal_rate": 0.5573770491803278
+      },
+      {
+        "threshold": 12.875,
+        "false_accept_rate": 0.5348837209302325,
+        "false_refusal_rate": 0.5901639344262295
+      },
+      {
+        "threshold": 12.9375,
+        "false_accept_rate": 0.5348837209302325,
+        "false_refusal_rate": 0.6065573770491803
+      },
+      {
+        "threshold": 13.0,
+        "false_accept_rate": 0.4883720930232558,
+        "false_refusal_rate": 0.6229508196721312
+      },
+      {
+        "threshold": 13.0625,
+        "false_accept_rate": 0.46511627906976744,
+        "false_refusal_rate": 0.6557377049180327
+      },
+      {
+        "threshold": 13.125,
+        "false_accept_rate": 0.4418604651162791,
+        "false_refusal_rate": 0.6557377049180327
+      },
+      {
+        "threshold": 13.3125,
+        "false_accept_rate": 0.4418604651162791,
+        "false_refusal_rate": 0.6721311475409836
+      },
+      {
+        "threshold": 13.375,
+        "false_accept_rate": 0.4418604651162791,
+        "false_refusal_rate": 0.6885245901639344
+      },
+      {
+        "threshold": 13.5,
+        "false_accept_rate": 0.4418604651162791,
+        "false_refusal_rate": 0.7377049180327869
+      },
+      {
+        "threshold": 13.6875,
+        "false_accept_rate": 0.4186046511627907,
+        "false_refusal_rate": 0.7704918032786885
+      },
+      {
+        "threshold": 13.75,
+        "false_accept_rate": 0.4186046511627907,
+        "false_refusal_rate": 0.7868852459016393
+      },
+      {
+        "threshold": 13.8125,
+        "false_accept_rate": 0.3953488372093023,
+        "false_refusal_rate": 0.7868852459016393
+      },
+      {
+        "threshold": 13.9375,
+        "false_accept_rate": 0.37209302325581395,
+        "false_refusal_rate": 0.7868852459016393
+      },
+      {
+        "threshold": 14.0625,
+        "false_accept_rate": 0.3488372093023256,
+        "false_refusal_rate": 0.8032786885245902
+      },
+      {
+        "threshold": 14.25,
+        "false_accept_rate": 0.32558139534883723,
+        "false_refusal_rate": 0.8032786885245902
+      },
+      {
+        "threshold": 14.375,
+        "false_accept_rate": 0.3023255813953488,
+        "false_refusal_rate": 0.8032786885245902
+      },
+      {
+        "threshold": 14.4375,
+        "false_accept_rate": 0.27906976744186046,
+        "false_refusal_rate": 0.8032786885245902
+      },
+      {
+        "threshold": 14.5,
+        "false_accept_rate": 0.27906976744186046,
+        "false_refusal_rate": 0.819672131147541
+      },
+      {
+        "threshold": 14.75,
+        "false_accept_rate": 0.2558139534883721,
+        "false_refusal_rate": 0.8360655737704918
+      },
+      {
+        "threshold": 14.8125,
+        "false_accept_rate": 0.2558139534883721,
+        "false_refusal_rate": 0.8524590163934426
+      },
+      {
+        "threshold": 14.9375,
+        "false_accept_rate": 0.23255813953488372,
+        "false_refusal_rate": 0.8524590163934426
+      },
+      {
+        "threshold": 15.0,
+        "false_accept_rate": 0.20930232558139536,
+        "false_refusal_rate": 0.8524590163934426
+      },
+      {
+        "threshold": 15.125,
+        "false_accept_rate": 0.20930232558139536,
+        "false_refusal_rate": 0.8852459016393442
+      },
+      {
+        "threshold": 15.1875,
+        "false_accept_rate": 0.18604651162790697,
+        "false_refusal_rate": 0.8852459016393442
+      },
+      {
+        "threshold": 15.375,
+        "false_accept_rate": 0.16279069767441862,
+        "false_refusal_rate": 0.8852459016393442
+      },
+      {
+        "threshold": 15.4375,
+        "false_accept_rate": 0.13953488372093023,
+        "false_refusal_rate": 0.8852459016393442
+      },
+      {
+        "threshold": 15.5625,
+        "false_accept_rate": 0.11627906976744186,
+        "false_refusal_rate": 0.8852459016393442
+      },
+      {
+        "threshold": 15.8125,
+        "false_accept_rate": 0.09302325581395349,
+        "false_refusal_rate": 0.8852459016393442
+      },
+      {
+        "threshold": 15.875,
+        "false_accept_rate": 0.06976744186046512,
+        "false_refusal_rate": 0.8852459016393442
+      },
+      {
+        "threshold": 15.9375,
+        "false_accept_rate": 0.06976744186046512,
+        "false_refusal_rate": 0.9016393442622951
+      },
+      {
+        "threshold": 16.0,
+        "false_accept_rate": 0.06976744186046512,
+        "false_refusal_rate": 0.9344262295081968
+      },
+      {
+        "threshold": 16.25,
+        "false_accept_rate": 0.046511627906976744,
+        "false_refusal_rate": 0.9344262295081968
+      },
+      {
+        "threshold": 16.75,
+        "false_accept_rate": 0.046511627906976744,
+        "false_refusal_rate": 0.9672131147540983
+      },
+      {
+        "threshold": 17.0,
+        "false_accept_rate": 0.046511627906976744,
+        "false_refusal_rate": 0.9836065573770492
+      },
+      {
+        "threshold": 17.625,
+        "false_accept_rate": 0.023255813953488372,
+        "false_refusal_rate": 0.9836065573770492
+      },
+      {
+        "threshold": 18.25,
+        "false_accept_rate": 0.0,
+        "false_refusal_rate": 0.9836065573770492
+      },
+      {
+        "threshold": 18.250000001,
+        "false_accept_rate": 0.0,
+        "false_refusal_rate": 1.0
+      }
+    ]
+  }
+}
