@@ -132,25 +132,32 @@ async def _concurrency_profile(
     reranker: GPULLMReranker,
     gpu_lock: asyncio.Lock,
 ) -> dict[str, Any]:
-    semaphore = asyncio.Semaphore(concurrency)
+    queue: asyncio.Queue[int] = asyncio.Queue()
+    for index in range(query_count):
+        queue.put_nowait(index)
     latencies: list[float] = []
     failures: list[str] = []
 
-    async def request(index: int) -> None:
-        example_id, question = questions[index % len(questions)]
-        started = time.perf_counter()
-        try:
-            async with semaphore:
+    async def worker() -> None:
+        while True:
+            try:
+                index = queue.get_nowait()
+            except asyncio.QueueEmpty:
+                return
+            example_id, question = questions[index % len(questions)]
+            started = time.perf_counter()
+            try:
                 async with gpu_lock:
                     await embedder.embed_queries([question])
                     await reranker.rerank(question, candidates[example_id][:30])
-        except Exception as exc:  # benchmark must retain failures
-            failures.append(type(exc).__name__)
-        finally:
-            latencies.append((time.perf_counter() - started) * 1000)
+            except Exception as exc:  # benchmark must retain failures
+                failures.append(type(exc).__name__)
+            finally:
+                latencies.append((time.perf_counter() - started) * 1000)
+                queue.task_done()
 
     started = time.perf_counter()
-    await asyncio.gather(*(request(index) for index in range(query_count)))
+    await asyncio.gather(*(worker() for _ in range(concurrency)))
     wall = time.perf_counter() - started
     return {
         "concurrency": concurrency,
