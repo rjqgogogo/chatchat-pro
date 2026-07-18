@@ -1,9 +1,11 @@
 import asyncio
 from pathlib import Path
 
+import httpx
+
 from chatchat_pro.evaluation.dataset_v2 import CorpusV2Item, EvidenceSpan, QAExampleV2
 from chatchat_pro.evaluation.generation_benchmark import evaluate_generation
-from chatchat_pro.models.openai import LocalEvidenceChatClient
+from chatchat_pro.models.openai import LocalEvidenceChatClient, OpenAIChatClient
 
 
 def test_generation_benchmark_records_stream_and_refusal_metrics(
@@ -125,3 +127,31 @@ def test_validation_failure_is_a_safe_refusal_with_explicit_denominators() -> No
     by_category = _category_metrics(rows)
     assert by_category["unanswerable"]["answer_rate"] == 0.0
     assert by_category["unanswerable"]["refusal_accuracy"] == 1.0
+
+
+def test_stream_retries_disconnect_before_first_token_only() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise httpx.RemoteProtocolError("disconnected")
+        body = (
+            'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n'
+            "data: [DONE]\n\n"
+        )
+        return httpx.Response(200, request=request, text=body)
+
+    async def consume() -> list[str]:
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        model = OpenAIChatClient(
+            "https://chat.example/v1", "secret", model="model", client=client
+        )
+        messages = [{"role": "user", "content": "q"}]
+        output = [token async for token in model.stream(messages)]
+        await client.aclose()
+        return output
+
+    assert asyncio.run(consume()) == ["ok"]
+    assert calls == 2

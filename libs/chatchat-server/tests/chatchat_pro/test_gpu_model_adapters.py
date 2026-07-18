@@ -7,6 +7,7 @@ import pytest
 
 from chatchat_pro.models.gpu import (
     GPUCrossEncoderReranker,
+    GPULLMReranker,
     GPUModelSpec,
     GPUSentenceTransformerEmbedding,
     adaptive_batch_call,
@@ -110,3 +111,16 @@ def test_reranker_uses_safe_batch_after_mocked_oom(tmp_path: Path) -> None:
     assert asyncio.run(adapter.rerank("q", ["a", "bb"])) == [1.0, 2.0]
     assert adapter.last_safe_batch_size == 1
     assert adapter.oom_retries == 2
+
+
+def test_llm_reranker_uses_versioned_official_yes_no_prompt(tmp_path: Path) -> None:
+    adapter = GPULLMReranker(
+        GPUModelSpec(
+            model_id="BAAI/bge-reranker-v2-gemma",
+            revision="pinned",
+            batch_size=1,
+        ),
+        cache_dir=tmp_path,
+    )
+    assert "passage contains an answer" in adapter.prompt
+    assert adapter.revision == "pinned"

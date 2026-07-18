@@ -33,6 +33,7 @@ from chatchat_pro.evaluation.gpu_metrics import (  # noqa: E402
 )
 from chatchat_pro.models.gpu import (  # noqa: E402
     GPUCrossEncoderReranker,
+    GPULLMReranker,
     GPUModelSpec,
     GPUSentenceTransformerEmbedding,
 )
@@ -54,6 +55,7 @@ SYSTEMS = (
     "multilingual_hybrid_rrf_bge_reranker",
     "bilingual_query_expansion",
     "hierarchical_retrieval",
+    "bge_reranker_v2_gemma",
     "final_full",
 )
 
@@ -144,7 +146,7 @@ async def _matrices(
 
 
 async def _rerank_all(
-    reranker: GPUCrossEncoderReranker,
+    reranker: Any,
     qa: list[dict[str, Any]],
     enriched: list[str],
     candidates: np.ndarray,
@@ -336,6 +338,17 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         ),
         cache_dir=model_cache,
     )
+    gemma_reranker = GPULLMReranker(
+        GPUModelSpec(
+            model_id="BAAI/bge-reranker-v2-gemma",
+            revision="1787044f8b6fb740a9de4557c3a12377f84d9e17",
+            dtype="bfloat16",
+            batch_size=args.gemma_batch_size,
+            max_length=512,
+            trust_remote_code=True,
+        ),
+        cache_dir=model_cache,
+    )
     torch.cuda.reset_peak_memory_stats()
     started = time.perf_counter()
     corpus_matrix, query_matrix, embedding_cache_hit, embedding_time = await _matrices(
@@ -440,7 +453,16 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
             runtime / f"{system}-rerank.npz",
             refresh=args.refresh_rerank,
         )
-    final_scores, final_latencies, _cache = rerank_data["hierarchical_retrieval"]
+    gemma_candidates = candidate_sets["hierarchical_retrieval"]
+    gemma_data = await _rerank_all(
+        gemma_reranker,
+        qa,
+        enriched,
+        gemma_candidates,
+        runtime / "hierarchical-retrieval-gemma-rerank.npz",
+        refresh=args.refresh_gemma,
+    )
+    final_scores, final_latencies, _cache = gemma_data
     dev_samples = [
         (float(final_scores[index].max()), bool(item["answerable"]))
         for index, item in enumerate(qa)
@@ -517,11 +539,27 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
                     latency_ms=latencies[index],
                 )
             )
-        candidates = candidate_sets["hierarchical_retrieval"][index]
+        gemma_order = np.argsort(-final_scores[index], kind="stable")
+        gemma_ranked = gemma_candidates[index][gemma_order].tolist()
+        gemma_ordered_scores = final_scores[index][gemma_order].tolist()
+        rows.append(
+            _make_row(
+                "bge_reranker_v2_gemma",
+                example,
+                corpus,
+                gemma_candidates[index].tolist(),
+                gemma_ranked,
+                gemma_ordered_scores,
+                split=split[example["id"]],
+                threshold=float("-inf"),
+                latency_ms=final_latencies[index],
+            )
+        )
+        candidates = gemma_candidates[index]
         order = np.argsort(-final_scores[index], kind="stable")
         ranked = candidates[order].tolist()
         route = QueryRouter().route(example["question"])
-        if route.query_type in {QueryType.CROSS_SECTION, QueryType.MULTI_HOP}:
+        if route.query_type == QueryType.MULTI_HOP:
             ranked = _source_diverse(
                 ranked, [item["document_id"] for item in corpus], 10
             )
@@ -587,6 +625,14 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
                 "max_length": reranker.spec.max_length,
                 "batch_size": reranker.last_safe_batch_size,
             },
+            "final_reranker": {
+                "id": gemma_reranker.model_id,
+                "revision": gemma_reranker.revision,
+                "dtype": gemma_reranker.spec.dtype,
+                "max_length": gemma_reranker.spec.max_length,
+                "batch_size": gemma_reranker.last_safe_batch_size,
+                "scoring": "official-yes-logit",
+            },
             "negative_reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2",
         },
         "configuration": {
@@ -616,6 +662,8 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
             "gpu_peak_memory_bytes": torch.cuda.max_memory_allocated(),
             "embedding_oom_retries": embedder.oom_retries,
             "reranker_oom_retries": reranker.oom_retries,
+            "gemma_reranker_cache_hit": gemma_data[2],
+            "gemma_reranker_oom_retries": gemma_reranker.oom_retries,
         },
         "systems": summaries,
         "significance": {
@@ -698,7 +746,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--candidate-limit", type=int, default=100)
     parser.add_argument("--embedding-batch-size", type=int, default=128)
     parser.add_argument("--rerank-batch-size", type=int, default=64)
+    parser.add_argument("--gemma-batch-size", type=int, default=8)
     parser.add_argument("--refresh-rerank", action="store_true")
+    parser.add_argument("--refresh-gemma", action="store_true")
     return parser.parse_args()
 
 

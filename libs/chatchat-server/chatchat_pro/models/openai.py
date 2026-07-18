@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import math
@@ -54,42 +55,64 @@ class OpenAIChatClient:
         *,
         model: str,
         client: httpx.AsyncClient | None = None,
+        retries: int = 2,
     ) -> None:
+        if retries < 0:
+            raise ValueError("retries must be non-negative")
         self.base_url = base_url
         self._api_key = api_key
         self.model = model
         self.client = client or httpx.AsyncClient(timeout=120)
+        self.retries = retries
 
     def __repr__(self) -> str:
         return f"OpenAIChatClient(base_url={self.base_url!r}, model={self.model!r})"
 
     async def complete(self, messages: list[dict[str, str]]) -> str:
-        response = await self.client.post(
-            _endpoint(self.base_url, "chat/completions"),
-            headers={"Authorization": f"Bearer {self._api_key}"},
-            json={"model": self.model, "messages": messages, "stream": False},
-        )
-        response.raise_for_status()
-        return str(response.json()["choices"][0]["message"]["content"])
+        for attempt in range(self.retries + 1):
+            try:
+                response = await self.client.post(
+                    _endpoint(self.base_url, "chat/completions"),
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    json={"model": self.model, "messages": messages, "stream": False},
+                )
+                response.raise_for_status()
+                return str(response.json()["choices"][0]["message"]["content"])
+            except httpx.TransportError:
+                if attempt >= self.retries:
+                    raise
+                await asyncio.sleep(0.5 * (2**attempt))
+        raise RuntimeError("unreachable")
 
     async def stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
-        async with self.client.stream(
-            "POST",
-            _endpoint(self.base_url, "chat/completions"),
-            headers={"Authorization": f"Bearer {self._api_key}"},
-            json={"model": self.model, "messages": messages, "stream": True},
-        ) as response:
-            response.raise_for_status()
-            async for line in response.aiter_lines():
-                if not line.startswith("data:"):
-                    continue
-                data = line.removeprefix("data:").strip()
-                if data == "[DONE]":
-                    break
-                payload = json.loads(data)
-                delta = payload["choices"][0].get("delta", {}).get("content", "")
-                if delta:
-                    yield str(delta)
+        for attempt in range(self.retries + 1):
+            yielded = False
+            try:
+                async with self.client.stream(
+                    "POST",
+                    _endpoint(self.base_url, "chat/completions"),
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    json={"model": self.model, "messages": messages, "stream": True},
+                ) as response:
+                    response.raise_for_status()
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data = line.removeprefix("data:").strip()
+                        if data == "[DONE]":
+                            return
+                        payload = json.loads(data)
+                        delta = payload["choices"][0].get("delta", {}).get(
+                            "content", ""
+                        )
+                        if delta:
+                            yielded = True
+                            yield str(delta)
+                    return
+            except httpx.TransportError:
+                if yielded or attempt >= self.retries:
+                    raise
+                await asyncio.sleep(0.5 * (2**attempt))
 
 
 class HashEmbeddingClient:

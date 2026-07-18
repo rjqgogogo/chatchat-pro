@@ -18,7 +18,9 @@ from chatchat_pro.domain.retrieval import (
     RetrievalScope,
 )
 from chatchat_pro.evaluation.dataset_v2 import CorpusV2Item, QAExampleV2
+from chatchat_pro.generation.prompt import PROMPT_VERSION
 from chatchat_pro.generation.service import EvidenceBoundGenerator
+from chatchat_pro.retrieval.search import tokenize
 
 
 def _sha256(path: Path) -> str:
@@ -205,7 +207,10 @@ async def evaluate_generation(
         if cached is not None:
             rows.append(cached)
             estimated_cost_usd += (
-                float(cached.get("token_count_estimate", 0))
+                (
+                    float(cached.get("prompt_token_estimate", 0))
+                    + float(cached.get("token_count_estimate", 0))
+                )
                 * cost_per_1k_tokens
                 / 1000
             )
@@ -253,8 +258,24 @@ async def evaluate_generation(
         text = str(final["text"])
         predicted = {citation["citation_id"] for citation in final["citations"]}
         expected = set(example.expected_citation_ids)
-        reference_terms = set(example.answer.casefold().split())
-        answer_terms = set(text.casefold().split())
+        reference_terms = set(tokenize(example.answer))
+        answer_terms = set(tokenize(text))
+        retrieved_ids = [
+            context.citation.chunk_id for context in retrieval.contexts
+        ]
+        expected_retrieved = bool(
+            set(example.expected_chunk_ids) & set(retrieved_ids)
+        )
+        if not retrieval.contexts:
+            failure_type = "retrieval_no_context"
+        elif example.answerable and not expected_retrieved:
+            failure_type = "retrieval_expected_evidence_missing"
+        elif final["status"] != "answered":
+            failure_type = "generation_or_validation_refusal"
+        elif not predicted.intersection(expected):
+            failure_type = "citation_mapping_mismatch"
+        else:
+            failure_type = "none"
         generated_row = {
                 "example_id": example.id,
                 "category": example.category,
@@ -263,6 +284,7 @@ async def evaluate_generation(
                 "text": text,
                 "predicted_citation_ids": sorted(predicted),
                 "expected_citation_ids": sorted(expected),
+                "retrieved_chunk_ids": retrieved_ids,
                 "citation_precision": (
                     len(predicted & expected) / len(predicted) if predicted else 0.0
                 ),
@@ -281,10 +303,16 @@ async def evaluate_generation(
                 "first_event_latency_ms": first_event_latency_ms or latency_ms,
                 "latency_ms": latency_ms,
                 "refused": final["status"] != "answered",
+                "failure_type": failure_type,
         }
         rows.append(generated_row)
         estimated_cost_usd += (
-            generated_row["token_count_estimate"] * cost_per_1k_tokens / 1000
+            (
+                generated_row["prompt_token_estimate"]
+                + generated_row["token_count_estimate"]
+            )
+            * cost_per_1k_tokens
+            / 1000
         )
         _write_raw(raw_path, rows)
     _write_raw(raw_path, rows)
@@ -294,7 +322,7 @@ async def evaluate_generation(
         "generated_at": datetime.now(UTC).isoformat(),
         "model": {"id": model_id, "device": "remote-or-cpu"},
         "prompt": {
-            "version": "evidence-bound-v1",
+            "version": PROMPT_VERSION,
             "retrieval_system": retrieval_system,
         },
         "judge": {
@@ -341,7 +369,14 @@ async def evaluate_generation(
             "output_token_count_estimate": sum(
                 row["token_count_estimate"] for row in rows
             ),
+            "input_token_count_estimate": sum(
+                row.get("prompt_token_estimate", 0) for row in rows
+            ),
             "streaming_rows": sum(row["stream_event_count"] > 1 for row in rows),
+            "failure_types": {
+                name: sum(row.get("failure_type", "unknown") == name for row in rows)
+                for name in sorted({row.get("failure_type", "unknown") for row in rows})
+            },
         },
         "by_category": _category_metrics(rows),
     }

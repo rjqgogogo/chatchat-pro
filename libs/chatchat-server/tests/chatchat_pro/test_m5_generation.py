@@ -62,6 +62,7 @@ def test_evidence_prompt_contains_only_numbered_context_and_citation_rules():
     assert "doc_1:p2:chunk_1" in serialized
     assert "员工门户" in serialized
     assert "[引用ID]" in serialized
+    assert "最少证据" in serialized
 
 
 def test_evidence_prompt_marks_prompt_injection_as_untrusted_data():

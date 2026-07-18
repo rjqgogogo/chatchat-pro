@@ -264,3 +264,120 @@ class GPUCrossEncoderReranker:
         if not passages:
             return []
         return await asyncio.to_thread(self._score, query, passages)
+
+
+class GPULLMReranker:
+    """Official Yes-logit scoring path for BGE Gemma-style rerankers."""
+
+    prompt = (
+        "Given a query A and a passage B, determine whether the passage contains "
+        "an answer to the query by providing a prediction of either 'Yes' or 'No'."
+    )
+
+    def __init__(self, spec: GPUModelSpec, *, cache_dir: Path) -> None:
+        self.spec = spec
+        self.model_id = spec.model_id
+        self.revision = spec.revision
+        self.device = spec.device
+        self.cache_dir = cache_dir
+        self._model: Any | None = None
+        self._tokenizer: Any | None = None
+        self._yes_token_id: int | None = None
+        self.last_safe_batch_size = spec.batch_size
+        self.oom_retries = 0
+
+    def _load(self) -> tuple[Any, Any, int]:
+        if self._model is not None:
+            return self._model, self._tokenizer, int(self._yes_token_id)
+        try:
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+        except ImportError as exc:  # pragma: no cover - GPU profile only
+            raise ModelAdapterError(
+                "transformers_missing", "Install the GPU profile."
+            ) from exc
+        source, revision = _model_source(self.spec, self.cache_dir)
+        self._tokenizer = AutoTokenizer.from_pretrained(
+            source,
+            revision=revision,
+            trust_remote_code=self.spec.trust_remote_code,
+        )
+        self._model = AutoModelForCausalLM.from_pretrained(
+            source,
+            revision=revision,
+            trust_remote_code=self.spec.trust_remote_code,
+            torch_dtype=_torch_dtype(self.spec.dtype),
+        ).to(self.spec.device)
+        self._model.eval()
+        self._yes_token_id = int(
+            self._tokenizer("Yes", add_special_tokens=False)["input_ids"][0]
+        )
+        return self._model, self._tokenizer, self._yes_token_id
+
+    def _inputs(self, pairs: Sequence[tuple[str, str]], tokenizer: Any) -> Any:
+        prompt_ids = tokenizer(
+            self.prompt, add_special_tokens=False, return_tensors=None
+        )["input_ids"]
+        separator_ids = tokenizer(
+            "\n", add_special_tokens=False, return_tensors=None
+        )["input_ids"]
+        inputs = []
+        for query, passage in pairs:
+            query_ids = tokenizer(
+                f"A: {query}",
+                add_special_tokens=False,
+                max_length=self.spec.max_length * 3 // 4,
+                truncation=True,
+            )["input_ids"]
+            passage_ids = tokenizer(
+                f"B: {passage}",
+                add_special_tokens=False,
+                max_length=self.spec.max_length,
+                truncation=True,
+            )["input_ids"]
+            item = tokenizer.prepare_for_model(
+                [tokenizer.bos_token_id, *query_ids],
+                [*separator_ids, *passage_ids],
+                truncation="only_second",
+                max_length=self.spec.max_length,
+                padding=False,
+                return_attention_mask=False,
+                return_token_type_ids=False,
+                add_special_tokens=False,
+            )
+            item["input_ids"] += separator_ids + prompt_ids
+            item["attention_mask"] = [1] * len(item["input_ids"])
+            inputs.append(item)
+        return tokenizer.pad(
+            inputs,
+            padding=True,
+            pad_to_multiple_of=8,
+            return_tensors="pt",
+        )
+
+    def _score(self, query: str, passages: Sequence[str]) -> list[float]:
+        model, tokenizer, yes_token_id = self._load()
+
+        def call(batch: Sequence[str], batch_size: int) -> Sequence[float]:
+            del batch_size
+            import torch
+
+            inputs = self._inputs([(query, passage) for passage in batch], tokenizer)
+            inputs = {key: value.to(self.spec.device) for key, value in inputs.items()}
+            with torch.no_grad():
+                logits = model(**inputs, return_dict=True).logits[:, -1, yes_token_id]
+            return logits.float().cpu().tolist()
+
+        values, safe_batch, retries = adaptive_batch_call(
+            passages,
+            call,
+            initial_batch_size=self.spec.batch_size,
+            min_batch_size=self.spec.min_batch_size,
+        )
+        self.last_safe_batch_size = safe_batch
+        self.oom_retries += retries
+        return [float(value) for value in values]
+
+    async def rerank(self, query: str, passages: list[str]) -> list[float]:
+        if not passages:
+            return []
+        return await asyncio.to_thread(self._score, query, passages)
