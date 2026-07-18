@@ -55,7 +55,7 @@ def evidence_metrics(example: Any, retrieved: list[Any]) -> tuple[bool, float, b
 
 async def run(args: argparse.Namespace) -> dict[str, Any]:
     split = {
-        row["id"]: row["split"]
+        row["example_id"]: row["split"]
         for row in map(json.loads, args.split.read_text(encoding="utf-8").splitlines())
     }
     dev = [item for item in load_qa_v2(args.qa) if split[item.id] == "dev" and item.answerable]
