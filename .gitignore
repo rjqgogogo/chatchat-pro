@@ -136,6 +136,7 @@ celerybeat.pid
 # Environments
 .env
 .env.chatpro
+.env.chatpro.autodl
 .venv
 env/
 venv/
@@ -186,3 +187,4 @@ chatchat/data
 **/data/chatpro/
 benchmarks/sources/qa_v2/
 benchmarks/work/
+/data/chatpro-gpu/

@@ -1,0 +1,10 @@
+# AutoDL GPU profile layered on requirements-chatpro-local-lite.txt.
+# PyTorch is installed separately from the official CUDA 12.8 wheel index by
+# scripts/bootstrap_chatpro_autodl.sh so the CUDA build cannot be mistaken for
+# the CPU wheel with the same public version.
+numpy==1.26.4
+sentence-transformers==3.4.1
+transformers==4.48.3
+huggingface-hub==0.28.1
+accelerate==1.3.0
+psutil==6.1.1
