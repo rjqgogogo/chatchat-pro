@@ -27,6 +27,15 @@ def _performance_module():
     return module
 
 
+def _chunk_module():
+    path = ROOT / "scripts/run_chatpro_chunk_ablation.py"
+    spec = importlib.util.spec_from_file_location("chatpro_chunk_ablation", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def test_gpu_service_health_is_secret_free_and_loopback_scoped() -> None:
     module = _module()
     with TestClient(module.create_app(preload=False)) as client:
@@ -73,3 +82,22 @@ def test_load_harness_measures_active_workers_without_initial_backlog() -> None:
     assert result["requests"] == 5
     assert result["failure_rate"] == 0
     assert result["latency_ms"]["p95"] < 50
+
+
+def test_chunk_ablation_uses_source_scoped_evidence_not_unstable_chunk_id() -> None:
+    module = _chunk_module()
+
+    class Item:
+        document_id = "doc-a"
+        text = "The answer survives a new chunk boundary."
+
+    class Span:
+        document_id = "doc-a"
+        quote = "answer survives a new chunk boundary"
+
+    class Example:
+        answerable = True
+        source_document_ids = ["doc-a"]
+        evidence_spans = [Span()]
+
+    assert module.evidence_metrics(Example(), [Item()]) == (True, 1.0, True)
