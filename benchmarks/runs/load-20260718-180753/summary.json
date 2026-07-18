@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-07-18T10:07:56Z",
+  "configuration": {
+    "base_url": "http://127.0.0.1:7861",
+    "uploads": 4,
+    "queries": 16,
+    "concurrency": 8
+  },
+  "elapsed_seconds": 1.111128499993356,
+  "upload": {
+    "count": 4,
+    "success_count": 4,
+    "latency_p50_ms": 80.80989999871235,
+    "latency_p95_ms": 83.56660000572447,
+    "throughput_per_second": 3.5998341556296185,
+    "mean_latency_ms": 71.1823000019649
+  },
+  "query": {
+    "count": 16,
+    "success_count": 16,
+    "latency_p50_ms": 117.70539999997709,
+    "latency_p95_ms": 130.1956999959657,
+    "throughput_per_second": 14.398160059174666,
+    "mean_latency_ms": 103.91519999939192
+  },
+  "failures": [],
+  "memory": {
+    "server_pid": 25816,
+    "rss_before_mb": 78.4296875,
+    "rss_peak_mb": 78.95703125,
+    "rss_after_mb": 78.95703125
+  }
+}

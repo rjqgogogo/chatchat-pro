@@ -61,7 +61,7 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 [`qa_v2`](benchmarks/datasets/qa_v2.jsonl) 的 150 条问题和
 [`corpus_v2`](benchmarks/datasets/corpus_v2.jsonl) 的 7,311 个稳定 chunks。
 最新四路真实模型结果位于
-[`benchmarks/runs/v2-20260718-172453`](benchmarks/runs/v2-20260718-172453/)：
+[`benchmarks/runs/v2-20260718-180107`](benchmarks/runs/v2-20260718-180107/)：
 
 | 系统 | Hit@5 | Recall@5 | MRR | nDCG@5 |
 | --- | ---: | ---: | ---: | ---: |
@@ -75,7 +75,7 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 中文模型选择证据，不包装成质量提升。早期 expected-evidence 生成回归位于
 [`benchmarks/runs/generation-20260718-172139`](benchmarks/runs/generation-20260718-172139/)，
 端到端 Hybrid RRF 生成结果见
-[`benchmarks/runs/generation-20260718-175442`](benchmarks/runs/generation-20260718-175442/)，两者均覆盖六类问题共 12 题。
+[`benchmarks/runs/generation-20260718-180605`](benchmarks/runs/generation-20260718-180605/)，两者均覆盖六类问题共 12 题。
 本机与外部 profile 的测试边界见
 [`docs/chatchat_pro/TESTING.md`](docs/chatchat_pro/TESTING.md)。
 

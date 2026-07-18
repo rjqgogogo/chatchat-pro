@@ -12,7 +12,13 @@ $Python = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $Python)) { throw "Run scripts/bootstrap_chatpro_windows.ps1 first." }
 if (-not $OutputRoot) { $OutputRoot = Join-Path $RepoRoot "benchmarks\runs" }
 if (-not $RetrievalRaw) {
-    $RetrievalRaw = Join-Path $RepoRoot "benchmarks\runs\v2-20260718-172453\raw.jsonl"
+    $latestRetrievalRun = Get-ChildItem (Join-Path $RepoRoot "benchmarks\runs") `
+        -Directory -Filter "v2-*" | Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if (-not $latestRetrievalRun) {
+        throw "Run scripts/run_chatpro_benchmark_v2.ps1 before generation evaluation."
+    }
+    $RetrievalRaw = Join-Path $latestRetrievalRun.FullName "raw.jsonl"
 }
 $RunDir = Join-Path $OutputRoot ("generation-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 $env:CHATPRO_GENERATION_RUN_DIR = $RunDir

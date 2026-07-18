@@ -14,7 +14,7 @@ cache status and measured latency. The older `qa_v1` deterministic run remains
 available for regression comparison below.
 
 Latest real-model retrieval run:
-[`v2-20260718-172453`](runs/v2-20260718-172453/).
+[`v2-20260718-180107`](runs/v2-20260718-180107/).
 
 | System | Hit@5 | Recall@5 | MRR | nDCG@5 |
 | --- | ---: | ---: | ---: | ---: |
@@ -25,10 +25,12 @@ Latest real-model retrieval run:
 
 The measured English MiniLM reranker reduced Chinese retrieval quality. This
 negative result is retained as model-selection evidence rather than presented
-as an improvement. The generation subset run
-[`generation-20260718-172139`](runs/generation-20260718-172139/) used 12
-questions across all six categories and recorded refusal accuracy 1.0000 and
-citation precision/recall 0.9000.
+as an improvement. The end-to-end generation subset run
+[`generation-20260718-180605`](runs/generation-20260718-180605/) used actual
+Hybrid RRF contexts for 12 questions across all six categories and recorded
+refusal accuracy 0.8333 and citation precision/recall 0.1500/0.2000. The
+earlier `generation-20260718-172139` run remains an expected-evidence model
+regression only.
 
 The public `qa_v1` dataset contains 120 Chinese questions: 108 answerable items
 grounded in 27 synthetic policy chunks and 12 out-of-scope questions. No private

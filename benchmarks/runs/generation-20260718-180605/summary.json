@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-07-18T10:07:44.566045+00:00",
+  "model": {
+    "id": "deepseek-v4-pro",
+    "device": "remote-or-cpu"
+  },
+  "prompt": {
+    "version": "evidence-bound-v1",
+    "retrieval_system": "hybrid_rrf"
+  },
+  "judge": {
+    "type": "rule-based-proxy-v1",
+    "model_id": null,
+    "sampling": {
+      "temperature": 0.0
+    }
+  },
+  "dataset": {
+    "count": 12,
+    "sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608"
+  },
+  "metrics": {
+    "count": 12,
+    "answerable_count": 10,
+    "answer_rate": 0.4,
+    "refusal_accuracy": 0.8333333333333334,
+    "citation_precision": 0.15,
+    "citation_recall": 0.2,
+    "faithfulness": 0.15,
+    "answer_relevance": 0.0,
+    "latency_p50_ms": 6664.684800009127,
+    "latency_p95_ms": 20282.416400004877,
+    "first_event_latency_p50_ms": 6147.65470000566,
+    "output_token_count_estimate": 185,
+    "streaming_rows": 12
+  },
+  "by_category": {
+    "cross_section": {
+      "count": 2,
+      "answer_rate": 0.5,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.0,
+      "answer_relevance": 0.0
+    },
+    "multi_document": {
+      "count": 2,
+      "answer_rate": 0.0,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.0,
+      "answer_relevance": 0.0
+    },
+    "paraphrase": {
+      "count": 2,
+      "answer_rate": 0.0,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.0,
+      "answer_relevance": 0.0
+    },
+    "single_fact": {
+      "count": 2,
+      "answer_rate": 1.0,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.5,
+      "answer_relevance": 0.0
+    },
+    "table_numeric_condition": {
+      "count": 2,
+      "answer_rate": 0.5,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.25,
+      "answer_relevance": 0.0
+    },
+    "unanswerable": {
+      "count": 2,
+      "answer_rate": 0.0,
+      "refusal_accuracy": 0.0,
+      "citation_precision": 0.0,
+      "answer_relevance": 0.0
+    }
+  },
+  "retrieval": {
+    "raw_path": "D:/chatchat-pro/benchmarks/runs/v2-20260718-180107/raw.jsonl",
+    "raw_sha256": "99113b132fc97a79202e1b0bf8f8e1038b20568ed1957b3f1a0f0f67fea7d7a0",
+    "row_count": 150
+  }
+}
