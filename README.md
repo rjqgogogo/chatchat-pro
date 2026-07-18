@@ -14,8 +14,9 @@ Windows 本机开发、测试、评测和演示，VPS/Nginx/TLS/公网部署留�
 - tenant/knowledge-base 隔离 BM25 + vector、Query Router、Multi-Query/HyDE、RRF、
   rerank fallback、去重与上下文预算；
 - 证据约束生成、引用白名单校验、低证据结果及结构化 SSE；
-- JWT/API-key、owner/editor/viewer RBAC、JSONL 审计；
-- 120 条中文 QA、Hit@K/Recall@K/MRR/引用准确率/拒答准确率、JSONL/Langfuse tracing。
+- JWT/API-key、owner/editor/viewer RBAC、SQLite 持久化 tenancy、JSONL 审计；
+- 150 条真实公开文档 QA、四路检索指标、DeepSeek-compatible SSE 生成评测、
+  JSONL/Langfuse tracing。
 
 详见[架构图](docs/chatchat_pro/ARCHITECTURE.md)、
 [API 示例](docs/chatchat_pro/API_EXAMPLES.md)和
@@ -41,7 +42,8 @@ Windows 本机开发、测试、评测和演示，VPS/Nginx/TLS/公网部署留�
 ```
 
 Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
-`data/chatpro/`；公开示例由初始化脚本生成。
+`data/chatpro/`；公开示例由初始化脚本生成。本地演示页为
+<http://127.0.0.1:7861/chatpro>。
 
 ![ChatChat Pro local Swagger](docs/chatchat_pro/images/local_swagger.png)
 
@@ -51,20 +53,29 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 .\.venv\Scripts\python.exe -m pytest libs/chatchat-server/tests/chatchat_pro -q
 .\.venv\Scripts\python.exe -m ruff check libs/chatchat-server/chatchat_pro libs/chatchat-server/tests/chatchat_pro
 .\scripts\run_chatpro_benchmark.ps1
+.\scripts\run_chatpro_benchmark_v2.ps1 -TopK 5 -CandidateLimit 30
+.\scripts\run_chatpro_generation_benchmark.ps1 -PerCategory 2
 ```
 
-[`qa_v1`](benchmarks/datasets/qa_v1.jsonl) 含 120 条公开中文问题。最新提交的
-[`summary.json`](benchmarks/runs/20260718-030147/summary.json) 在 top-5 下测得：
+`qa_v1` 是保留的 deterministic regression；最终真实证据使用
+[`qa_v2`](benchmarks/datasets/qa_v2.jsonl) 的 150 条问题和
+[`corpus_v2`](benchmarks/datasets/corpus_v2.jsonl) 的 7,311 个稳定 chunks。
+最新四路真实模型结果位于
+[`benchmarks/runs/v2-20260718-172453`](benchmarks/runs/v2-20260718-172453/)：
 
-| 系统 | Hit@K | Recall@K | MRR | 引用准确率 | 拒答准确率 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| upstream-style keyword baseline | 0.9000 | 0.9000 | 0.9000 | 1.0000 | 0.9000 |
-| ChatChat Pro | 0.9000 | 0.9583 | 0.9583 | 1.0000 | 0.9583 |
+| 系统 | Hit@5 | Recall@5 | MRR | nDCG@5 |
+| --- | ---: | ---: | ---: | ---: |
+| BM25 only | 0.3308 | 0.2885 | 0.2072 | 0.2147 |
+| Vector only | 0.3231 | 0.2846 | 0.2206 | 0.2257 |
+| Hybrid RRF | 0.3538 | 0.3154 | 0.2273 | 0.2404 |
+| Hybrid RRF + CrossEncoder | 0.2615 | 0.2231 | 0.1341 | 0.1490 |
 
-数字由脚本从逐题
-[`raw.jsonl`](benchmarks/runs/20260718-030147/raw.jsonl) 计算；模型/策略/top-k/Git
-commit 记录在 summary 中，错误类别见
-[`benchmarks/reports/error_analysis.md`](benchmarks/reports/error_analysis.md)。
+数字由脚本从逐题 raw rows 计算；模型/策略/top-k/Git commit 记录在 summary
+中，错误类别见该 run 的 `error_analysis.md`。CrossEncoder 的负结果保留为
+中文模型选择证据，不包装成质量提升。早期 expected-evidence 生成回归位于
+[`benchmarks/runs/generation-20260718-172139`](benchmarks/runs/generation-20260718-172139/)，
+端到端 Hybrid RRF 生成结果见
+[`benchmarks/runs/generation-20260718-175442`](benchmarks/runs/generation-20260718-175442/)，两者均覆盖六类问题共 12 题。
 本机与外部 profile 的测试边界见
 [`docs/chatchat_pro/TESTING.md`](docs/chatchat_pro/TESTING.md)。
 

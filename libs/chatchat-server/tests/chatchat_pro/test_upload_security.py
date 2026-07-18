@@ -4,7 +4,12 @@ import zipfile
 import pytest
 from fastapi import HTTPException
 
-from chatchat_pro.api.router import _validate_upload_content
+from chatchat_pro.api.router import _safe_upload_filename, _validate_upload_content
+
+
+def test_upload_path_is_reduced_to_a_single_filename_component() -> None:
+    assert _safe_upload_filename("..\\..\\outside.md") == "outside.md"
+    assert _safe_upload_filename("/tmp/outside.md") == "outside.md"
 
 
 def test_upload_security_rejects_extension_mime_and_pdf_signature_mismatch() -> None:

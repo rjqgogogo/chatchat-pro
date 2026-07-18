@@ -61,6 +61,9 @@ class ChatProSettings(BaseSettings):
     force_local_chat: bool = False
     server_host: str = "127.0.0.1"
     server_port: int = 7861
+    request_timeout_seconds: float = Field(default=120.0, gt=0)
+    rate_limit_requests: int = Field(default=120, gt=0)
+    rate_limit_window_seconds: float = Field(default=60.0, gt=0)
     demo_tenant_id: str = "local"
     demo_user_id: str = "demo"
     demo_knowledge_base_id: str = "demo"
@@ -87,6 +90,11 @@ class ChatProSettings(BaseSettings):
                 "redis": bool(self.redis_url),
                 "milvus": bool(self.milvus_uri),
                 "mineru": bool(self.mineru_endpoint),
+            },
+            "request_controls": {
+                "timeout_seconds": self.request_timeout_seconds,
+                "rate_limit_requests": self.rate_limit_requests,
+                "rate_limit_window_seconds": self.rate_limit_window_seconds,
             },
         }
 

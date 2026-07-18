@@ -30,6 +30,7 @@ class SafeConfigResponse(StrictResponse):
     trace_backend: str
     credentials: dict[str, bool]
     optional_services: dict[str, bool]
+    request_controls: dict[str, float | int]
 
 
 class ChatStreamRequest(StrictResponse):

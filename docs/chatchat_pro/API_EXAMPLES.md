@@ -48,3 +48,10 @@ curl -N -X POST "http://127.0.0.1:7861/api/chatpro/v1/chat/stream" \
 
 The stream emits `token` events and ends with one `final` event containing the
 validated answer status, evidence score and structured citations.
+
+## Local UI and request controls
+
+Open <http://127.0.0.1:7861/chatpro> for the dependency-free upload and SSE
+demo. API requests under `/api/chatpro/v1` use the configured local timeout and
+in-process rate limit; an exceeded window returns `429` with `Retry-After`, and
+a request that exceeds the timeout returns `504`.

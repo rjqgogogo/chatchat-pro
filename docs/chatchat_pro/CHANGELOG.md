@@ -12,6 +12,8 @@
   reranker results, latency, citation, refusal and categorized failure data.
 - Upload hardening for bounded streaming reads, extension/MIME/signature
   validation, DOCX archive limits and cleanup after parser failures.
+- OCR page timeouts, prompt-injection boundary wording/tests, in-process local
+  request timeout/rate limiting, and concurrent Windows load evidence.
 
 - Stable `corpus_v2` chunks with source-id-derived citations and bounded
   structure-aware references, plus a 150-item manually reviewed `qa_v2` dataset

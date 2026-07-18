@@ -31,15 +31,20 @@ flowchart LR
 | Concern | Default | Optional adapter |
 | --- | --- | --- |
 | Chat | remote OpenAI-compatible API | deterministic evidence model for smoke |
-| Embedding | remote OpenAI-compatible API | deterministic CPU hash embedding |
+| Embedding | remote OpenAI-compatible API | `BAAI/bge-small-zh-v1.5` CPU adapter |
 | Metadata | SQLite | PostgreSQL port |
 | Vector | local cosine rows, FAISS profile | Chroma or Milvus port |
 | Parsing | PyMuPDF, Markdown, TXT, DOCX | MinerU and OCR service |
-| Rerank | RRF, remote rerank API | BGE-compatible service |
+| Rerank | RRF, remote rerank API | local CrossEncoder/BGE-compatible service |
 | Trace | JSONL | Langfuse |
 
 PostgreSQL, Redis, Milvus, MinerU and Langfuse are represented by typed ports or
 lazy adapters. Their service provisioning belongs to the later M9 goal.
+
+The local demo UI is a dependency-free page at `/chatpro`; it calls the same
+authenticated upload, retrieve and SSE endpoints as API clients. Real-model
+benchmark evidence is kept under `benchmarks/runs/` and never uses the hash
+embedding fallback.
 
 ## Local API screenshot
 

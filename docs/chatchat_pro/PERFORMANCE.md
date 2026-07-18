@@ -26,6 +26,14 @@ the configured OpenAI-compatible model, stream latency and token counts without
 persisting prompts that contain credentials or private documents.
 
 The real `deepseek-v4-pro` 12-question subset produced citation precision and
-recall of 0.9000, refusal accuracy 1.0000, answer rate 0.9000 and median SSE
-latency 4.51 seconds. Raw rows are stored under
-`benchmarks/runs/generation-20260718-172139/`.
+recall of 0.2000, refusal accuracy 0.8333, answer rate 0.4000 and median SSE
+latency 5.09 seconds when driven by the actual Hybrid RRF contexts. The
+rule-based faithfulness/answer-relevance proxy is versioned as
+`rule-based-proxy-v1`; it is deliberately reported alongside, rather than
+replacing, citation and refusal metrics. Raw rows are stored under
+`benchmarks/runs/generation-20260718-175442/`.
+
+The local concurrent load smoke (`scripts/run_chatpro_load_smoke.ps1`, 4
+uploads, 16 queries, concurrency 8) completed with zero failures: query
+p50/p95 `630/901 ms`, throughput `8.33 req/s`, and server RSS peak `80.8 MB`.
+Its raw summary is `benchmarks/runs/load-20260718-175225/summary.json`.

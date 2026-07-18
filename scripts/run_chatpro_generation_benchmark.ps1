@@ -2,6 +2,7 @@ param(
     [int]$PerCategory = 3,
     [string]$OutputRoot = "",
     [string]$Proxy = "",
+    [string]$RetrievalRaw = "",
     [switch]$LocalOnly
 )
 
@@ -10,9 +11,13 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $Python = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $Python)) { throw "Run scripts/bootstrap_chatpro_windows.ps1 first." }
 if (-not $OutputRoot) { $OutputRoot = Join-Path $RepoRoot "benchmarks\runs" }
+if (-not $RetrievalRaw) {
+    $RetrievalRaw = Join-Path $RepoRoot "benchmarks\runs\v2-20260718-172453\raw.jsonl"
+}
 $RunDir = Join-Path $OutputRoot ("generation-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 $env:CHATPRO_GENERATION_RUN_DIR = $RunDir
 $env:CHATPRO_GENERATION_PER_CATEGORY = "$PerCategory"
+$env:CHATPRO_GENERATION_RETRIEVAL_RAW = $RetrievalRaw
 $env:CHATPRO_GENERATION_LOCAL_ONLY = if ($LocalOnly) { "true" } else { "false" }
 if ($Proxy) {
     $env:HTTP_PROXY = $Proxy
@@ -28,6 +33,7 @@ try {
 import asyncio
 import json
 import os
+import hashlib
 from pathlib import Path
 
 import httpx
@@ -60,6 +66,13 @@ examples = select_subset(
     load_qa_v2(root / "benchmarks/datasets/qa_v2.jsonl"),
     int(os.environ["CHATPRO_GENERATION_PER_CATEGORY"]),
 )
+retrieval_raw = Path(os.environ["CHATPRO_GENERATION_RETRIEVAL_RAW"])
+retrieval_rows = {}
+with retrieval_raw.open("r", encoding="utf-8") as stream:
+    for line in stream:
+        row = json.loads(line)
+        if row.get("system") == "hybrid_rrf":
+            retrieval_rows[row["example_id"]] = row
 summary = asyncio.run(evaluate_generation(
     examples,
     load_corpus_v2(root / "benchmarks/datasets/corpus_v2.jsonl"),
@@ -67,7 +80,17 @@ summary = asyncio.run(evaluate_generation(
     output_dir=Path(os.environ["CHATPRO_GENERATION_RUN_DIR"]),
     model_id=model_id,
     dataset_path=root / "benchmarks/datasets/qa_v2.jsonl",
+    retrieval_rows=retrieval_rows,
+    retrieval_system="hybrid_rrf",
 ))
+summary["retrieval"] = {
+    "raw_path": retrieval_raw.as_posix(),
+    "raw_sha256": hashlib.sha256(retrieval_raw.read_bytes()).hexdigest(),
+    "row_count": len(retrieval_rows),
+}
+Path(os.environ["CHATPRO_GENERATION_RUN_DIR"]).joinpath("summary.json").write_text(
+    json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+)
 print(json.dumps(summary, ensure_ascii=False, indent=2))
 '@ | & $Python -
     if ($LASTEXITCODE -ne 0) { throw "Generation benchmark failed with exit code $LASTEXITCODE" }

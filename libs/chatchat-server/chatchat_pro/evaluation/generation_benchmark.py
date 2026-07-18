@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -26,6 +25,37 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def percentile(values: list[float], fraction: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, round((len(ordered) - 1) * fraction))
+    return float(ordered[index])
+
+
+def _category_metrics(rows: list[dict[str, Any]]) -> dict[str, dict[str, float | int]]:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        groups.setdefault(row["category"], []).append(row)
+    return {
+        category: {
+            "count": len(items),
+            "answer_rate": sum(item["status"] == "answered" for item in items)
+            / max(sum(item["answerable"] for item in items), 1),
+            "refusal_accuracy": sum(
+                float((not item["answerable"]) == item["refused"])
+                for item in items
+            )
+            / len(items),
+            "citation_precision": sum(item["citation_precision"] for item in items)
+            / max(sum(item["answerable"] for item in items), 1),
+            "answer_relevance": sum(item["answer_relevance"] for item in items)
+            / max(sum(item["answerable"] for item in items), 1),
+        }
+        for category, items in sorted(groups.items())
+    }
+
+
 def select_subset(
     examples: list[QAExampleV2], per_category: int = 3
 ) -> list[QAExampleV2]:
@@ -41,24 +71,43 @@ def select_subset(
 
 
 def _retrieval(
-    example: QAExampleV2, corpus: dict[str, CorpusV2Item]
+    example: QAExampleV2,
+    corpus: dict[str, CorpusV2Item],
+    retrieval_row: dict[str, Any] | None = None,
 ) -> RetrievalResult:
-    contexts = [
-        RetrievalContext(
-            text=corpus[span.chunk_id].text,
-            score=1.0,
-            namespace="eval/qa_v2",
-            citation=Citation(
-                citation_id=span.citation_id,
-                document_id=span.document_id,
-                chunk_id=span.chunk_id,
-                source=corpus[span.chunk_id].source,
-                page=span.page,
-            ),
+    if retrieval_row is None:
+        selected = [
+            (span.chunk_id, 1.0)
+            for span in example.evidence_spans
+            if span.chunk_id in corpus
+        ]
+    else:
+        selected = list(
+            zip(
+                retrieval_row.get("retrieved_chunk_ids", []),
+                retrieval_row.get("scores", []),
+                strict=False,
+            )
         )
-        for span in example.evidence_spans
-        if span.chunk_id in corpus
-    ]
+    contexts = []
+    for chunk_id, score in selected:
+        item = corpus.get(str(chunk_id))
+        if item is None:
+            continue
+        contexts.append(
+            RetrievalContext(
+                text=item.text,
+                score=float(score),
+                namespace="eval/qa_v2",
+                citation=Citation(
+                    citation_id=item.citation_id,
+                    document_id=item.document_id,
+                    chunk_id=item.chunk_id,
+                    source=item.source,
+                    page=item.page,
+                ),
+            )
+        )
     return RetrievalResult(
         query=example.question,
         strategy=QueryStrategy(
@@ -90,23 +139,31 @@ async def evaluate_generation(
     output_dir: Path,
     model_id: str,
     dataset_path: Path | None = None,
+    retrieval_rows: dict[str, dict[str, Any]] | None = None,
+    retrieval_system: str = "expected-evidence",
 ) -> dict[str, Any]:
     by_chunk = {item.chunk_id: item for item in corpus}
     rows: list[dict[str, Any]] = []
     for example in examples:
-        retrieval = _retrieval(example, by_chunk)
+        retrieval = _retrieval(
+            example,
+            by_chunk,
+            (retrieval_rows or {}).get(example.id),
+        )
         generator = EvidenceBoundGenerator(
             model,
             retriever=_StaticRetriever(retrieval),
         )
         started = time.perf_counter()
-        events = [
-            event
-            async for event in generator.chat_stream(
-                example.question,
-                RetrievalScope(tenant_id="eval", knowledge_base_id="qa_v2"),
-            )
-        ]
+        events: list[dict[str, str]] = []
+        first_event_latency_ms: float | None = None
+        async for event in generator.chat_stream(
+            example.question,
+            RetrievalScope(tenant_id="eval", knowledge_base_id="qa_v2"),
+        ):
+            if first_event_latency_ms is None:
+                first_event_latency_ms = (time.perf_counter() - started) * 1000
+            events.append(event)
         latency_ms = (time.perf_counter() - started) * 1000
         final = json.loads(events[-1]["data"])["answer"]
         text = str(final["text"])
@@ -134,8 +191,10 @@ async def evaluate_generation(
                     if reference_terms
                     else 0.0
                 ),
-                "token_count": len(text),
+                "token_count_estimate": max(1, round(len(text) / 4)),
+                "output_character_count": len(text),
                 "stream_event_count": len(events),
+                "first_event_latency_ms": first_event_latency_ms or latency_ms,
                 "latency_ms": latency_ms,
                 "refused": final["status"] == "insufficient_evidence",
             }
@@ -152,6 +211,15 @@ async def evaluate_generation(
     summary = {
         "generated_at": datetime.now(UTC).isoformat(),
         "model": {"id": model_id, "device": "remote-or-cpu"},
+        "prompt": {
+            "version": "evidence-bound-v1",
+            "retrieval_system": retrieval_system,
+        },
+        "judge": {
+            "type": "rule-based-proxy-v1",
+            "model_id": None,
+            "sampling": {"temperature": 0.0},
+        },
         "dataset": {
             "count": len(rows),
             "sha256": _sha256(dataset_path) if dataset_path else "fixture",
@@ -175,11 +243,18 @@ async def evaluate_generation(
             "latency_p50_ms": sorted(row["latency_ms"] for row in rows)[len(rows) // 2]
             if rows
             else 0.0,
+            "latency_p95_ms": percentile(
+                [row["latency_ms"] for row in rows], 0.95
+            ),
+            "first_event_latency_p50_ms": percentile(
+                [row["first_event_latency_ms"] for row in rows], 0.50
+            ),
+            "output_token_count_estimate": sum(
+                row["token_count_estimate"] for row in rows
+            ),
             "streaming_rows": sum(row["stream_event_count"] > 1 for row in rows),
         },
-        "by_category": dict(
-            Counter(row["category"] for row in rows)
-        ),
+        "by_category": _category_metrics(rows),
     }
     (output_dir / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

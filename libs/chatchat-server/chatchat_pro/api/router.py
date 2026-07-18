@@ -117,6 +117,10 @@ def get_retriever(request: Request) -> HybridRetrievalPipeline:
     return _state_dependency(request, "chatpro_retriever")
 
 
+def _safe_upload_filename(filename: str | None) -> str:
+    return Path(filename or "upload.txt").name or "upload.txt"
+
+
 async def _read_upload_limited(file: UploadFile) -> bytes:
     chunks: list[bytes] = []
     size = 0
@@ -295,7 +299,7 @@ async def upload_document(
         authorizer=authorizer,
         audit=audit,
     )
-    filename = Path(file.filename or "upload.txt").name
+    filename = _safe_upload_filename(file.filename)
     content_type = (file.content_type or "application/octet-stream").casefold()
     content = await _read_upload_limited(file)
     await file.close()

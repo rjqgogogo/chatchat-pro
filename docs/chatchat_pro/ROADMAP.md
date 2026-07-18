@@ -65,7 +65,8 @@ milestone was verified and committed before work started on the next milestone.
 Local production hardening status (2026-07-18): **complete**. `corpus_v2` has
 24 pinned public sources, `qa_v2` has 150 reviewed questions, real CPU
 embedding/reranking and DeepSeek-compatible generation runs are recorded,
-SQLite tenancy is persistent, upload security and local UI tests pass, and the
+SQLite tenancy is persistent, upload/OCR/prompt-injection security tests pass,
+local request controls and concurrent load evidence are recorded, and the
 Windows CI workflow plus final evidence documents are present. M9 remains
 outside this goal.
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from chatchat_pro.api.limits import LocalControlMiddleware, LocalRateLimiter
 from chatchat_pro.api.router import router
 from chatchat_pro.api.ui import router as ui_router
 from chatchat_pro.config.settings import ChatProSettings, get_settings
@@ -184,6 +185,14 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
     )
     memberships = tenancy
     app = FastAPI(title="ChatChat Pro Local", version="0.1.0")
+    app.add_middleware(
+        LocalControlMiddleware,
+        limiter=LocalRateLimiter(
+            settings.rate_limit_requests,
+            settings.rate_limit_window_seconds,
+        ),
+        timeout_seconds=settings.request_timeout_seconds,
+    )
     app.include_router(router)
     app.include_router(ui_router)
     app.dependency_overrides[get_settings] = lambda: settings

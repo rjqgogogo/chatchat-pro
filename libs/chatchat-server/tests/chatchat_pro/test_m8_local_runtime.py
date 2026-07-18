@@ -144,6 +144,7 @@ def test_windows_local_scripts_and_portfolio_docs_exist():
         "scripts/demo_chatpro_local.ps1",
         "scripts/run_chatpro_benchmark_v2.ps1",
         "scripts/run_chatpro_generation_benchmark.ps1",
+        "scripts/run_chatpro_load_smoke.ps1",
         "docs/chatchat_pro/ARCHITECTURE.md",
         "docs/chatchat_pro/API_EXAMPLES.md",
         "docs/chatchat_pro/INTERVIEW_NOTES.md",

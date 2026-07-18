@@ -178,17 +178,37 @@ class MarkdownParser:
 OCRCallable = Callable[[int, bytes], str | Awaitable[str]]
 
 
+class OCRTimeoutError(TimeoutError):
+    """Raised when an OCR page exceeds the configured local timeout."""
+
+
 class OCRFallbackAdapter:
     """Vendor-neutral OCR page adapter; RapidOCR can be injected by callers."""
 
-    def __init__(self, recognize: OCRCallable) -> None:
+    def __init__(self, recognize: OCRCallable, *, timeout: float = 30.0) -> None:
+        if timeout <= 0:
+            raise ValueError("OCR timeout must be positive.")
         self._recognize = recognize
+        self.timeout = timeout
 
     async def recognize_page(self, page_number: int, image: bytes) -> str:
-        result = self._recognize(page_number, image)
-        if inspect.isawaitable(result):
-            result = await result
-        return normalize_text(result)
+        try:
+            if inspect.iscoroutinefunction(self._recognize):
+                result = await asyncio.wait_for(
+                    self._recognize(page_number, image), timeout=self.timeout
+                )
+            else:
+                result = await asyncio.wait_for(
+                    asyncio.to_thread(self._recognize, page_number, image),
+                    timeout=self.timeout,
+                )
+            if inspect.isawaitable(result):
+                result = await asyncio.wait_for(result, timeout=self.timeout)
+            return normalize_text(result)
+        except TimeoutError as exc:
+            raise OCRTimeoutError(
+                f"OCR page {page_number} exceeded {self.timeout:.1f}s."
+            ) from exc
 
 
 class PyMuPDFParser:
@@ -266,9 +286,18 @@ class PyMuPDFParser:
             page_number = int(page_data["page"])
             blocks = list(page_data["blocks"])
             if not blocks and self.ocr is not None:
-                text = await self.ocr.recognize_page(
-                    page_number, bytes(page_data["image"])
-                )
+                try:
+                    text = await self.ocr.recognize_page(
+                        page_number, bytes(page_data["image"])
+                    )
+                except OCRTimeoutError as exc:
+                    raise ParserError(
+                        code="ocr_timeout",
+                        source=source,
+                        parser=self.name,
+                        message="OCR did not finish within the configured timeout.",
+                        action="Reduce page complexity or increase the OCR timeout.",
+                    ) from exc
                 if text:
                     elements.append(
                         make_element(

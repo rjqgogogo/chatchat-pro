@@ -37,3 +37,6 @@ jobs:
         run: python -m ruff check libs/chatchat-server/chatchat_pro libs/chatchat-server/tests/chatchat_pro
       - name: Validate versioned QA corpus
         run: python scripts/validate_chatpro_qa_v2.py
+      - name: Lightweight deterministic benchmark smoke
+        shell: pwsh
+        run: .\scripts\run_chatpro_benchmark.ps1 -TopK 5
