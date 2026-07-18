@@ -34,6 +34,13 @@ if [[ -f "${CHATPRO_REPO_ROOT}/.env.chatpro" ]]; then
   # shellcheck disable=SC1091
   source "${CHATPRO_REPO_ROOT}/.env.chatpro"
   set +a
+  # Bash retains CR from a Windows CRLF env file; strip only that terminator.
+  for chatpro_variable in DEEPSEEK_API_KEY DEEPSEEK_BASE_URL DEEPSEEK_MODEL; do
+    if [[ -n "${!chatpro_variable:-}" ]]; then
+      export "${chatpro_variable}=${!chatpro_variable%$'\r'}"
+    fi
+  done
+  unset chatpro_variable
 fi
 
 mkdir -p "${CHATPRO_RUNTIME_ROOT}" "${HF_HOME}" "${TORCH_HOME}" \

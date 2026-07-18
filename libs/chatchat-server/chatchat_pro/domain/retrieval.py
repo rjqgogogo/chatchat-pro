@@ -12,6 +12,10 @@ class QueryType(str, Enum):
     EXACT_KEYWORD = "exact-keyword"
     SEMANTIC = "semantic"
     MULTI_HOP = "multi-hop"
+    NUMERIC_TABLE = "numeric-table"
+    CROSS_SECTION = "cross-section"
+    AMBIGUOUS = "ambiguous"
+    UNANSWERABLE = "unanswerable"
 
 
 class RetrievalScope(BaseModel):

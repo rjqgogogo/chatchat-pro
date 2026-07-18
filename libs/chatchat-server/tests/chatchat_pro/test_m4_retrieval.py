@@ -56,7 +56,12 @@ def test_query_router_covers_exact_semantic_factual_and_multi_hop():
 
     assert router.route('错误码 "E1001"').query_type == QueryType.EXACT_KEYWORD
     assert router.route("如何理解知识图谱语义").query_type == QueryType.SEMANTIC
-    assert router.route("员工报销时限是多少").query_type == QueryType.FACTUAL
+    assert router.route("员工报销规则是什么").query_type == QueryType.FACTUAL
+    assert router.route("表中状态码是多少？").query_type == QueryType.NUMERIC_TABLE
+    assert (
+        router.route("作者分别贡献什么以及创新是什么？").query_type
+        == QueryType.CROSS_SECTION
+    )
     assert (
         router.route("先部署再升级时需要比较哪些步骤").query_type == QueryType.MULTI_HOP
     )

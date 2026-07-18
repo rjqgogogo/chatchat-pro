@@ -10,6 +10,32 @@ from chatchat_pro.domain.retrieval import QueryStrategy, QueryType
 class QueryRouter:
     def route(self, query: str) -> QueryStrategy:
         normalized = query.strip()
+        if any(
+            marker in normalized
+            for marker in (
+                "多少",
+                "哪一年",
+                "哪一天",
+                "页码",
+                "表中",
+                "版本号",
+                "状态码",
+                "日期",
+            )
+        ):
+            return QueryStrategy(
+                query_type=QueryType.NUMERIC_TABLE,
+                bm25_weight=1.15,
+                vector_weight=1.2,
+                expand=True,
+            )
+        if any(marker in normalized for marker in ("分别", "此外", "同时", "以及")):
+            return QueryStrategy(
+                query_type=QueryType.CROSS_SECTION,
+                bm25_weight=0.7,
+                vector_weight=1.35,
+                expand=True,
+            )
         if re.search(r"[\"“”'][^\"“”']+[\"“”']|\b[A-Z]+\d{2,}\b", normalized):
             return QueryStrategy(
                 query_type=QueryType.EXACT_KEYWORD,
