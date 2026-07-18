@@ -1,0 +1,167 @@
+{
+  "generated_at": "2026-07-18T15:31:25.888878+00:00",
+  "git_commit": "bb4fbf06bf35fabc78b0c716ac26ac0e8abe4bf9",
+  "environment": {
+    "python": "3.11.15",
+    "torch": "2.7.1+cu128",
+    "transformers": "4.48.3",
+    "sentence_transformers": "3.4.1",
+    "cuda_runtime": "12.8",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "compute_capability": [
+      12,
+      0
+    ]
+  },
+  "models": {
+    "embedding": {
+      "id": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "dtype": "bfloat16"
+    },
+    "reranker": {
+      "id": "BAAI/bge-reranker-v2-gemma",
+      "revision": "1787044f8b6fb740a9de4557c3a12377f84d9e17",
+      "dtype": "bfloat16"
+    }
+  },
+  "cold_process": {
+    "definition": "new Python process with persistent HF disk cache",
+    "embedding_first_call_ms": 1916.9020131230354,
+    "rerank_first_call_ms": 2823.62899184227
+  },
+  "hot": {
+    "embedding_query_ms": 10.815288871526718,
+    "rerank_30_ms": 318.30717250704765
+  },
+  "embedding_bulk": {
+    "texts": 7311,
+    "wall_time_ms": 8894.880093634129,
+    "texts_per_second": 821.9335081573863,
+    "safe_batch_size": 64,
+    "oom_retries": 0
+  },
+  "rerank_candidate_profiles": [
+    {
+      "candidate_limit": 30,
+      "repeats": 10,
+      "latency_ms": {
+        "p50": 311.26315146684647,
+        "p95": 344.1387414932251,
+        "p99": 344.1387414932251
+      }
+    },
+    {
+      "candidate_limit": 50,
+      "repeats": 10,
+      "latency_ms": {
+        "p50": 509.86428186297417,
+        "p95": 648.5064253211021,
+        "p99": 648.5064253211021
+      }
+    },
+    {
+      "candidate_limit": 100,
+      "repeats": 10,
+      "latency_ms": {
+        "p50": 1019.3161591887474,
+        "p95": 1257.0962682366371,
+        "p99": 1257.0962682366371
+      }
+    }
+  ],
+  "concurrency_profiles": [
+    {
+      "concurrency": 1,
+      "requests": 100,
+      "wall_time_seconds": 29.31773429363966,
+      "throughput_queries_per_second": 3.41090477860339,
+      "latency_ms": {
+        "p50": 15024.271190166473,
+        "p95": 27800.549149513245,
+        "p99": 29019.344560801983
+      },
+      "failures": 0,
+      "failure_rate": 0.0,
+      "failure_types": []
+    },
+    {
+      "concurrency": 4,
+      "requests": 100,
+      "wall_time_seconds": 29.374845393002033,
+      "throughput_queries_per_second": 3.4042732365775445,
+      "latency_ms": {
+        "p50": 15005.842924118042,
+        "p95": 27851.06213390827,
+        "p99": 29073.625475168228
+      },
+      "failures": 0,
+      "failure_rate": 0.0,
+      "failure_types": []
+    },
+    {
+      "concurrency": 8,
+      "requests": 100,
+      "wall_time_seconds": 29.406514808535576,
+      "throughput_queries_per_second": 3.4006069964800405,
+      "latency_ms": {
+        "p50": 15045.81693559885,
+        "p95": 27887.011986225843,
+        "p99": 29106.526788324118
+      },
+      "failures": 0,
+      "failure_rate": 0.0,
+      "failure_types": []
+    },
+    {
+      "concurrency": 16,
+      "requests": 100,
+      "wall_time_seconds": 29.32983012497425,
+      "throughput_queries_per_second": 3.4094980971216176,
+      "latency_ms": {
+        "p50": 15019.621551036835,
+        "p95": 27810.613244771957,
+        "p99": 29029.781099408865
+      },
+      "failures": 0,
+      "failure_rate": 0.0,
+      "failure_types": []
+    }
+  ],
+  "resources": {
+    "sample_count": 564,
+    "gpu_utilization_mean_percent": 89.3563829787234,
+    "gpu_utilization_peak_percent": 100.0,
+    "nvidia_memory_peak_mib": 24603.0,
+    "torch_peak_allocated_bytes": 10880038400,
+    "rss_before_bytes": 826544128,
+    "rss_after_bytes": 2967773184,
+    "rss_max_bytes": 12245590016,
+    "index_cache_bytes": 14303197
+  },
+  "fault_checks": {
+    "oom_fallback": {
+      "mode": "deterministic fault injection",
+      "output_count": 12,
+      "safe_batch_size": 4,
+      "retry_count": 2,
+      "call_count": 5
+    },
+    "request_timeout": {
+      "mode": "deterministic fault injection",
+      "classified": true
+    },
+    "model_load_failure": {
+      "mode": "unit-test fault injection",
+      "test": "test_adaptive_batch_does_not_hide_non_oom_failure"
+    },
+    "download_interruption": {
+      "mode": "fixed-revision Hugging Face snapshot cache",
+      "resume_mechanism": "huggingface_hub .incomplete files and pinned snapshots"
+    }
+  },
+  "cache_reuse": {
+    "embedding_snapshot_present": true,
+    "reranker_snapshot_present": true
+  }
+}

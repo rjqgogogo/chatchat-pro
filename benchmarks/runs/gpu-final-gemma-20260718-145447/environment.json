@@ -1,0 +1,14 @@
+{
+  "python": "3.11.15",
+  "torch": "2.7.1+cu128",
+  "cuda_runtime": "12.8",
+  "driver": "580.76.05",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "compute_capability": [
+    12,
+    0
+  ],
+  "gpu_total_memory_bytes": 33668988928,
+  "effective_cpu_quota": 25,
+  "effective_memory_bytes": 96636764160
+}
