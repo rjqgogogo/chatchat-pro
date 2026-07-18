@@ -8,3 +8,7 @@ transformers==4.48.3
 huggingface-hub==0.28.1
 accelerate==1.3.0
 psutil==6.1.1
+# Lightweight upstream unit-test imports; versions match chatchat-server.
+langchain==0.1.17
+langchain-community==0.0.36
+langchain-openai==0.0.6
