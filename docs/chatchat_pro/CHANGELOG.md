@@ -31,6 +31,8 @@
 - Committed M8.2 dev/fixed60/all150 real-SSE evidence, paired bootstrap, frozen
   retrieval regression, 4x100 GPU load/resource evidence, and an honest final
   report retaining the exact citation-precision target miss.
+- A source-bound multi-document Prompt ablation is retained as a final dev
+  negative result; it was not promoted to fixed60 after exact-ID quality fell.
 
 - AutoDL RTX 5090 bootstrap/activation/doctor scripts, an isolated CUDA 12.8
   Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.

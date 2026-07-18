@@ -34,6 +34,7 @@ dev/test split and the M8.1 retrieval raw SHA-256 values did not change.
 | v3-minimal + pack8, cap 3 | 0.6554 | 0.6635 | 0.9615 | 5,200 | cap still too small |
 | v3-minimal + pack8, cap 8 | **0.6856** | **0.7019** | **0.9808** | 6,307 | selected |
 | v3-concise + pack8, cap 8 | 0.6779 | 0.6635 | 1.0000 | 3,892 | faster, lower quality |
+| v3-source-bound + pack8, cap 8 | 0.6731 | 0.6731 | 1.0000 | 4,400 | rejected; no exact-ID gain |
 
 Gemma calibration used 104 dev claim/citation pairs. Enforcing a 5% false
 accept ceiling selected score 16.25 but produced a 93.44% false-refusal rate.
@@ -84,6 +85,10 @@ gap is concentrated in cross-section and multi-document questions, including
 rows where Top8 lacks one or more reviewed exact evidence IDs and rows with
 plausible alternate chunks. Expected citations and retrieval ranking were not
 changed to hide this miss.
+
+A final source-bound Prompt attempted to prevent same-source substitution when
+one requested document was missing. It improved neither precision nor recall
+on dev and was stopped before held-out/fixed60 use, avoiding dev overfitting.
 
 Evidence: `benchmarks/runs/m8-2-all150-final-20260719-f424b6b5`.
 

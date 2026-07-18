@@ -125,8 +125,8 @@ M9 and were not performed.
 
 ## AutoDL M8.2 final verification
 
-Date: 2026-07-19 UTC. Evidence commit: `95ae0b00`. Source/defaults commit:
-`f424b6b5`.
+Date: 2026-07-19 UTC. Main evidence commit: `95ae0b00`; final rejected
+source-bound ablation: `76d8b7c2`. Source/defaults commit: `f424b6b5`.
 
 | Gate | Result |
 | --- | --- |
