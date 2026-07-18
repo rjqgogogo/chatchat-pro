@@ -2,7 +2,7 @@
 
 Date: 2026-07-18. Runtime: repository `.venv`, CPython 3.11.9, Windows.
 
-Final evidence commit: `eb5b52b` (source, scripts, tests and referenced
+Final evidence commit: `7f99a4d` (source, scripts, tests and referenced
 benchmark artifacts).
 
 | Gate | Result |
