@@ -152,8 +152,36 @@ class LocalEvidenceChatClient:
             re.DOTALL,
         )
         if not match:
+            if "answer_status" in messages[0]["content"]:
+                return json.dumps(
+                    {
+                        "answer_status": "insufficient_evidence",
+                        "claims": [],
+                        "final_answer": "",
+                        "uncertainty": "当前知识库证据不足，暂不作答。",
+                        "missing_evidence": ["no_context"],
+                    },
+                    ensure_ascii=False,
+                )
             return "当前知识库证据不足，暂不作答。"
         citation_id, evidence = match.groups()
+        if "answer_status" in messages[0]["content"]:
+            return json.dumps(
+                {
+                    "answer_status": "answered",
+                    "claims": [
+                        {
+                            "text": evidence.strip(),
+                            "citation_ids": [citation_id],
+                            "claim_type": "fact",
+                        }
+                    ],
+                    "final_answer": evidence.strip(),
+                    "uncertainty": None,
+                    "missing_evidence": [],
+                },
+                ensure_ascii=False,
+            )
         return f"{evidence.strip()} [{citation_id}]"
 
     async def complete(self, messages: list[dict[str, str]]) -> str:

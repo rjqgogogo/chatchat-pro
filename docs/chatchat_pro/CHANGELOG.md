@@ -7,6 +7,9 @@
 - M8.2 generation metric definitions, an immutable-baseline recomputation CLI,
   strict/micro/parent-family citation diagnostics, and a versioned 60-row
   human-style error audit without changing qa_v2 or its fixed split.
+- Versioned Prompt v1/v2/v3 assembly, typed claim drafts, one bounded structured
+  repair, allowlist-first claim cleanup, partial answers, and validated claim
+  token/final SSE rendering.
 
 - AutoDL RTX 5090 bootstrap/activation/doctor scripts, an isolated CUDA 12.8
   Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.

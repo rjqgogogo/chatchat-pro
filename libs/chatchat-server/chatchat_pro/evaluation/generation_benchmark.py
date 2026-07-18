@@ -38,7 +38,13 @@ def percentile(values: list[float], fraction: float) -> float:
 def _is_refusal(row: dict[str, Any]) -> bool:
     """Return the user-visible decision, including safely suppressed answers."""
 
-    return str(row.get("status")) != "answered"
+    status = str(row.get("status"))
+    if status == "answered":
+        return False
+    if status == "partial":
+        claims = row.get("claims")
+        return not (isinstance(claims, list) and claims)
+    return True
 
 
 def _decision_metrics(rows: list[dict[str, Any]]) -> dict[str, float | int]:
@@ -270,7 +276,7 @@ async def evaluate_generation(
             failure_type = "retrieval_no_context"
         elif example.answerable and not expected_retrieved:
             failure_type = "retrieval_expected_evidence_missing"
-        elif final["status"] != "answered":
+        elif _is_refusal(final):
             failure_type = "generation_or_validation_refusal"
         elif not predicted.intersection(expected):
             failure_type = "citation_mapping_mismatch"
@@ -282,6 +288,10 @@ async def evaluate_generation(
                 "answerable": example.answerable,
                 "status": final["status"],
                 "text": text,
+                "claims": final.get("claims", []),
+                "missing_evidence": final.get("missing_evidence", []),
+                "validator_errors": final.get("validator_errors", []),
+                "prompt_version": final.get("prompt_version"),
                 "predicted_citation_ids": sorted(predicted),
                 "expected_citation_ids": sorted(expected),
                 "retrieved_chunk_ids": retrieved_ids,
@@ -302,7 +312,7 @@ async def evaluate_generation(
                 "stream_event_count": len(events),
                 "first_event_latency_ms": first_event_latency_ms or latency_ms,
                 "latency_ms": latency_ms,
-                "refused": final["status"] != "answered",
+                "refused": _is_refusal(final),
                 "failure_type": failure_type,
         }
         rows.append(generated_row)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 from fastapi import FastAPI
@@ -22,7 +23,7 @@ from chatchat_pro.domain.retrieval import (
 )
 from chatchat_pro.domain.tenancy import Identity
 from chatchat_pro.generation.citations import CitationValidationError, CitationValidator
-from chatchat_pro.generation.prompt import build_evidence_prompt
+from chatchat_pro.generation.prompt import PROMPT_V1, PROMPT_V2, build_evidence_prompt
 from chatchat_pro.generation.service import EvidenceBoundGenerator, EvidencePolicy
 
 
@@ -58,11 +59,27 @@ def test_evidence_prompt_contains_only_numbered_context_and_citation_rules():
     messages = build_evidence_prompt("如何重置密码", [_context()])
     serialized = json.dumps(messages, ensure_ascii=False)
 
-    assert "仅依据" in serialized
+    assert "只能依据" in serialized
     assert "doc_1:p2:chunk_1" in serialized
     assert "员工门户" in serialized
-    assert "[引用ID]" in serialized
-    assert "最少证据" in serialized
+    assert "answer_status" in serialized
+    assert "allowed_citation_ids" in serialized
+
+
+def test_prompt_v1_v2_are_immutable_and_distinct_from_structured_v3():
+    v1 = json.dumps(
+        build_evidence_prompt("如何重置密码", [_context()], version=PROMPT_V1),
+        ensure_ascii=False,
+    )
+    v2 = json.dumps(
+        build_evidence_prompt("如何重置密码", [_context()], version=PROMPT_V2),
+        ensure_ascii=False,
+    )
+
+    assert "[引用ID]" in v1
+    assert "最少证据" not in v1
+    assert "最少证据" in v2
+    assert "answer_status" not in v1 + v2
 
 
 def test_evidence_prompt_marks_prompt_injection_as_untrusted_data():
@@ -97,12 +114,35 @@ class FakeModel:
     async def complete(self, messages: list[dict[str, str]]) -> str:
         assert messages
         self.complete_calls += 1
-        return self.answer
+        return self._response(messages)
+
+    def _response(self, messages: list[dict[str, str]]) -> str:
+        if "answer_status" not in messages[0]["content"]:
+            return self.answer
+        citation_ids = re.findall(r"\[([^\[\]]+)\]", self.answer)
+        claim_text = re.sub(r"\s*\[[^\[\]]+\]", "", self.answer).strip()
+        return json.dumps(
+            {
+                "answer_status": "answered",
+                "claims": [
+                    {
+                        "text": claim_text,
+                        "citation_ids": citation_ids,
+                        "claim_type": "fact",
+                    }
+                ],
+                "final_answer": claim_text,
+                "uncertainty": None,
+                "missing_evidence": [],
+            },
+            ensure_ascii=False,
+        )
 
     async def stream(self, messages: list[dict[str, str]]):
         assert messages
         self.stream_calls += 1
-        for token in self.answer.split("|"):
+        response = self._response(messages)
+        for token in response.split("|"):
             yield token
 
 
@@ -185,4 +225,8 @@ def test_sse_stream_ends_with_structured_final_citation_payload():
     assert "event: token" in body
     assert "event: final" in body
     assert "doc_1:p2:chunk_1" in body
-    assert "fake:p1:x" not in body.split("event: final", maxsplit=1)[1]
+    token_body, final_body = body.split("event: final", maxsplit=1)
+    assert "answer_status" not in token_body
+    assert '"claims"' in final_body
+    assert "evidence-bound-v3-structured-claims" in final_body
+    assert "fake:p1:x" not in final_body

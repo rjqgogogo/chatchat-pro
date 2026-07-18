@@ -13,7 +13,16 @@ from chatchat_pro.generation.citations import (
     CitationValidationError,
     CitationValidator,
 )
-from chatchat_pro.generation.prompt import build_evidence_prompt
+from chatchat_pro.generation.prompt import (
+    PROMPT_V3,
+    PROMPT_VERSION,
+    build_evidence_prompt,
+)
+from chatchat_pro.generation.structured import (
+    StructuredGenerationError,
+    parse_with_one_repair,
+    validate_structured_allowlist,
+)
 
 
 class GenerationModel(Protocol):
@@ -44,11 +53,13 @@ class EvidenceBoundGenerator:
         *,
         validator: CitationValidator | None = None,
         retriever: Retriever | None = None,
+        prompt_version: str = PROMPT_VERSION,
     ) -> None:
         self.model = model
         self.policy = policy or EvidencePolicy()
         self.validator = validator or CitationValidator(strict=False)
         self.retriever = retriever
+        self.prompt_version = prompt_version
 
     def _evidence_score(self, retrieval: RetrievalResult) -> float:
         return max((context.score for context in retrieval.contexts), default=0.0)
@@ -64,6 +75,7 @@ class EvidenceBoundGenerator:
             status="insufficient_evidence",
             text=self.policy.uncertainty_message,
             evidence_score=self._evidence_score(retrieval),
+            prompt_version=self.prompt_version,
         )
 
     def _validate(self, text: str, retrieval: RetrievalResult) -> GeneratedAnswer:
@@ -74,19 +86,52 @@ class EvidenceBoundGenerator:
                 status="validation_failed",
                 text=self.policy.validation_message,
                 evidence_score=self._evidence_score(retrieval),
+                prompt_version=self.prompt_version,
             )
         return GeneratedAnswer(
             status="answered",
             text=validated.text,
             citations=validated.citations,
             evidence_score=self._evidence_score(retrieval),
+            prompt_version=self.prompt_version,
+        )
+
+    def _structured_failure(self, retrieval: RetrievalResult) -> GeneratedAnswer:
+        return GeneratedAnswer(
+            status="validation_failed",
+            text=self.policy.validation_message,
+            evidence_score=self._evidence_score(retrieval),
+            validator_errors=["structured_output_repair_failed"],
+            prompt_version=self.prompt_version,
+        )
+
+    async def _structured_answer(
+        self,
+        raw_text: str,
+        retrieval: RetrievalResult,
+    ) -> GeneratedAnswer:
+        allowed = [context.citation.citation_id for context in retrieval.contexts]
+        try:
+            parsed = await parse_with_one_repair(raw_text, self.model, allowed)
+        except StructuredGenerationError:
+            return self._structured_failure(retrieval)
+        return validate_structured_allowlist(
+            parsed.draft,
+            retrieval.contexts,
+            evidence_score=self._evidence_score(retrieval),
+            repair_attempted=parsed.repair_attempted,
+            uncertainty_message=self.policy.uncertainty_message,
         )
 
     async def generate(self, query: str, retrieval: RetrievalResult) -> GeneratedAnswer:
         if not self._has_evidence(retrieval):
             return self._insufficient(retrieval)
-        messages = build_evidence_prompt(query, retrieval.contexts)
+        messages = build_evidence_prompt(
+            query, retrieval.contexts, version=self.prompt_version
+        )
         text = await self.model.complete(messages)
+        if self.prompt_version == PROMPT_V3:
+            return await self._structured_answer(text, retrieval)
         return self._validate(text, retrieval)
 
     async def chat_stream(
@@ -102,15 +147,29 @@ class EvidenceBoundGenerator:
                 "data": FinalEvent(answer=answer).model_dump_json(),
             }
             return
-        messages = build_evidence_prompt(query, retrieval.contexts)
+        messages = build_evidence_prompt(
+            query, retrieval.contexts, version=self.prompt_version
+        )
         tokens: list[str] = []
         async for token in self.model.stream(messages):
             tokens.append(token)
-            yield {
-                "event": "token",
-                "data": TokenEvent(delta=token).model_dump_json(),
-            }
-        answer = self._validate("".join(tokens), retrieval)
+            if self.prompt_version != PROMPT_V3:
+                yield {
+                    "event": "token",
+                    "data": TokenEvent(delta=token).model_dump_json(),
+                }
+        if self.prompt_version == PROMPT_V3:
+            answer = await self._structured_answer("".join(tokens), retrieval)
+            if answer.status in {"answered", "partial"}:
+                for index in range(0, len(answer.text), 24):
+                    yield {
+                        "event": "token",
+                        "data": TokenEvent(
+                            delta=answer.text[index : index + 24]
+                        ).model_dump_json(),
+                    }
+        else:
+            answer = self._validate("".join(tokens), retrieval)
         yield {
             "event": "final",
             "data": json.dumps(

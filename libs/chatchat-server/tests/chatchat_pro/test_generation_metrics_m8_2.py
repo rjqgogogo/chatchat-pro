@@ -42,6 +42,27 @@ def test_decision_denominators_make_false_refusal_complement_answer_rate():
     assert metrics["decision_accuracy"] == 0.5
 
 
+def test_partial_with_supported_claim_is_a_visible_answer():
+    metrics = calculate_generation_metrics(
+        [
+            _row(
+                status="partial",
+                claims=[
+                    {
+                        "text": "supported",
+                        "claim_type": "fact",
+                        "citation_ids": ["child-a"],
+                        "supported": True,
+                    }
+                ],
+            )
+        ]
+    )
+
+    assert metrics["answerable_answer_rate"] == 1.0
+    assert metrics["false_refusal_rate"] == 0.0
+
+
 def test_exact_parent_child_and_unknown_citation_metrics_are_separate():
     rows = [
         _row(

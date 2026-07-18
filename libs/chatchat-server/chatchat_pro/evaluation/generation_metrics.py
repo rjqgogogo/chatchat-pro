@@ -31,7 +31,13 @@ def percentile(values: Sequence[float], fraction: float) -> float:
 
 
 def _is_refusal(row: Mapping[str, Any]) -> bool:
-    return str(row.get("status")) != "answered"
+    status = str(row.get("status"))
+    if status == "answered":
+        return False
+    if status == "partial":
+        claims = row.get("claims")
+        return not (isinstance(claims, list) and claims)
+    return True
 
 
 def _ratio(numerator: int | float, denominator: int) -> float | None:
