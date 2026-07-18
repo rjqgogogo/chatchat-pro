@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from chatchat_pro.api.router import router
+from chatchat_pro.api.ui import router as ui_router
 from chatchat_pro.config.settings import ChatProSettings, get_settings
 from chatchat_pro.domain.tenancy import KnowledgeBaseMembership, Role
 from chatchat_pro.generation.service import EvidenceBoundGenerator
@@ -34,7 +35,8 @@ from chatchat_pro.tenancy.auth import (
     CompositeAuthenticator,
     JWTAuthenticator,
 )
-from chatchat_pro.tenancy.permissions import Authorizer, InMemoryMembershipStore
+from chatchat_pro.tenancy.permissions import Authorizer
+from chatchat_pro.tenancy.sqlite import SQLiteTenancyStore
 
 
 def _runtime_paths(settings: ChatProSettings) -> dict[str, Path]:
@@ -162,19 +164,28 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
     )
     chat_service = EvidenceBoundGenerator(chat_model, retriever=retriever)
     jwt_auth = JWTAuthenticator(_jwt_secret(settings))
-    authenticator = CompositeAuthenticator(jwt_auth, APIKeyAuthenticator([]))
-    memberships = InMemoryMembershipStore(
-        [
+    tenancy = SQLiteTenancyStore(Path(paths["database"]))
+    if tenancy.find(
+        settings.demo_tenant_id,
+        settings.demo_user_id,
+        settings.demo_knowledge_base_id,
+    ) is None:
+        tenancy.upsert_membership(
             KnowledgeBaseMembership(
                 tenant_id=settings.demo_tenant_id,
                 user_id=settings.demo_user_id,
                 knowledge_base_id=settings.demo_knowledge_base_id,
                 role=Role.OWNER,
             )
-        ]
+        )
+    authenticator = CompositeAuthenticator(
+        jwt_auth,
+        APIKeyAuthenticator([], loader=tenancy.api_key_records),
     )
+    memberships = tenancy
     app = FastAPI(title="ChatChat Pro Local", version="0.1.0")
     app.include_router(router)
+    app.include_router(ui_router)
     app.dependency_overrides[get_settings] = lambda: settings
     app.state.chatpro_settings = settings
     app.state.chatpro_data_dir = settings.data_dir.resolve()

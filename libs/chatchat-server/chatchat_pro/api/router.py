@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+import zipfile
 from pathlib import Path
 
 from fastapi import (
@@ -37,6 +39,18 @@ from chatchat_pro.tenancy.auth import AuthenticationError, CompositeAuthenticato
 from chatchat_pro.tenancy.permissions import AuthorizationError, Authorizer
 
 router = APIRouter(prefix="/api/chatpro/v1", tags=["ChatChat Pro"])
+
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+MAX_DOCX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+ALLOWED_UPLOAD_TYPES = {
+    ".pdf": {"application/pdf"},
+    ".md": {"text/markdown", "text/plain"},
+    ".markdown": {"text/markdown", "text/plain"},
+    ".txt": {"text/plain"},
+    ".docx": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    },
+}
 
 
 def get_chat_service(request: Request) -> EvidenceBoundGenerator:
@@ -101,6 +115,47 @@ def get_parser_registry(request: Request) -> ParserRegistry:
 
 def get_retriever(request: Request) -> HybridRetrievalPipeline:
     return _state_dependency(request, "chatpro_retriever")
+
+
+async def _read_upload_limited(file: UploadFile) -> bytes:
+    chunks: list[bytes] = []
+    size = 0
+    while block := await file.read(1024 * 1024):
+        size += len(block)
+        if size > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Document exceeds 25 MiB.")
+        chunks.append(block)
+    return b"".join(chunks)
+
+
+def _validate_upload_content(filename: str, content_type: str, content: bytes) -> None:
+    suffix = Path(filename).suffix.casefold()
+    allowed_types = ALLOWED_UPLOAD_TYPES.get(suffix)
+    if allowed_types is None:
+        raise HTTPException(status_code=415, detail="Document type is not supported.")
+    if content_type not in allowed_types and content_type != "application/octet-stream":
+        raise HTTPException(
+            status_code=415, detail="Document MIME type is inconsistent."
+        )
+    if suffix == ".pdf" and not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=422, detail="PDF signature is invalid.")
+    if suffix != ".docx":
+        return
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            entries = archive.infolist()
+            total = sum(entry.file_size for entry in entries)
+            compressed = sum(max(entry.compress_size, 1) for entry in entries)
+            if len(entries) > 2000 or total > MAX_DOCX_UNCOMPRESSED_BYTES:
+                raise HTTPException(
+                    status_code=413, detail="DOCX archive is too large."
+                )
+            if total / max(compressed, 1) > 200:
+                raise HTTPException(
+                    status_code=422, detail="DOCX compression ratio is unsafe."
+                )
+    except zipfile.BadZipFile as exc:
+        raise HTTPException(status_code=422, detail="DOCX archive is invalid.") from exc
 
 
 async def _authorize(
@@ -241,18 +296,19 @@ async def upload_document(
         audit=audit,
     )
     filename = Path(file.filename or "upload.txt").name
+    content_type = (file.content_type or "application/octet-stream").casefold()
+    content = await _read_upload_limited(file)
+    await file.close()
+    _validate_upload_content(filename, content_type, content)
     data_dir = Path(_state_dependency(request, "chatpro_data_dir"))
     destination = data_dir / "uploads" / scope.tenant_id / scope.knowledge_base_id
     destination.mkdir(parents=True, exist_ok=True)
     source = destination / filename
-    content = await file.read()
-    if len(content) > 25 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Document exceeds 25 MiB.")
-    await file.close()
     source.write_bytes(content)
     try:
         document = await parsers.parse(source)
     except ParserError as exc:
+        source.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail=exc.as_dict()) from exc
     chunks = StructureAwareChunker().chunk(document)
     current = store.load_inventory(scope.namespace)

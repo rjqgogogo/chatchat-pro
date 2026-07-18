@@ -1,0 +1,39 @@
+name: ChatChat Pro local-lite
+
+on:
+  push:
+    paths:
+      - "libs/chatchat-server/chatchat_pro/**"
+      - "libs/chatchat-server/tests/chatchat_pro/**"
+      - "benchmarks/datasets/**"
+      - "scripts/validate_chatpro_qa_v2.py"
+      - ".github/workflows/chatpro-local.yml"
+  pull_request:
+    paths:
+      - "libs/chatchat-server/chatchat_pro/**"
+      - "libs/chatchat-server/tests/chatchat_pro/**"
+      - "benchmarks/datasets/**"
+      - "scripts/validate_chatpro_qa_v2.py"
+      - ".github/workflows/chatpro-local.yml"
+  workflow_dispatch:
+
+jobs:
+  local-lite:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-chatpro-local-lite.txt
+      - name: Install local-lite dependencies
+        run: |
+          python -m pip install -r requirements-chatpro-local-lite.txt
+          python -m pip install -e .\libs\chatchat-server --no-deps
+      - name: ChatChat Pro unit and integration tests
+        run: python -m pytest libs/chatchat-server/tests/chatchat_pro -q
+      - name: Ruff
+        run: python -m ruff check libs/chatchat-server/chatchat_pro libs/chatchat-server/tests/chatchat_pro
+      - name: Validate versioned QA corpus
+        run: python scripts/validate_chatpro_qa_v2.py

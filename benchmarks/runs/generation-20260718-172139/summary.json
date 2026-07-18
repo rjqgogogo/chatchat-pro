@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-07-18T09:22:57.191237+00:00",
+  "model": {
+    "id": "deepseek-v4-pro",
+    "device": "remote-or-cpu"
+  },
+  "dataset": {
+    "count": 12,
+    "sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608"
+  },
+  "metrics": {
+    "count": 12,
+    "answerable_count": 10,
+    "answer_rate": 0.9,
+    "refusal_accuracy": 1.0,
+    "citation_precision": 0.9,
+    "citation_recall": 0.9,
+    "faithfulness": 0.9,
+    "answer_relevance": 0.13333333333333333,
+    "latency_p50_ms": 4505.2728000009665,
+    "streaming_rows": 10
+  },
+  "by_category": {
+    "cross_section": 2,
+    "multi_document": 2,
+    "paraphrase": 2,
+    "single_fact": 2,
+    "table_numeric_condition": 2,
+    "unanswerable": 2
+  }
+}

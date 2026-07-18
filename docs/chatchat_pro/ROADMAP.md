@@ -62,12 +62,12 @@ Implementation status: **M0-M8 complete; Windows local Definition of Done
 verified**. M9 remains deferred to a later deployment goal. Each completed
 milestone was verified and committed before work started on the next milestone.
 
-Local production hardening status (2026-07-18): **active**. The first follow-on
-stage is complete: `corpus_v2` now has 24 pinned public sources, a strict
-manifest/downloader, and four real RapidOCR records with manual quality review.
-The remaining local stages are qa_v2 authoring, real embedding/reranking,
-four-way retrieval evaluation, real generation evaluation, security/load/UI/CI
-hardening, and final evidence documentation. M9 is still outside this goal.
+Local production hardening status (2026-07-18): **complete**. `corpus_v2` has
+24 pinned public sources, `qa_v2` has 150 reviewed questions, real CPU
+embedding/reranking and DeepSeek-compatible generation runs are recorded,
+SQLite tenancy is persistent, upload security and local UI tests pass, and the
+Windows CI workflow plus final evidence documents are present. M9 remains
+outside this goal.
 
 ### M0 - Reproducible upstream baseline
 

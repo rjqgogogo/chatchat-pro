@@ -2,7 +2,7 @@
   "dataset_version": "qa_v2",
   "review_status": "local_manual_style_audit_complete",
   "review_method": "DeepSeek-assisted candidate writing followed by exact evidence-offset validation, category/coverage audit, near-duplicate audit, and manual sample review across all six categories.",
-  "git_commit_at_validation": "0fc4893ef43f8ce9ab9d99a3211e2d5dcd94a54a",
+  "git_commit_at_validation": "c0487e09f4af3635aaba185d7e7c978078ebfa0c",
   "corpus_sha256": "08f285e6bd06d6c75b881dbbdb58d0f707518606d5c5fd48ce5a57cfe82a5a97",
   "qa_sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608",
   "total": 150,

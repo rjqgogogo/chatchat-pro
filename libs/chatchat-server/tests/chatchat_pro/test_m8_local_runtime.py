@@ -142,9 +142,13 @@ def test_windows_local_scripts_and_portfolio_docs_exist():
         "scripts/check_chatpro_health.ps1",
         "scripts/smoke_chatpro_local.ps1",
         "scripts/demo_chatpro_local.ps1",
+        "scripts/run_chatpro_benchmark_v2.ps1",
+        "scripts/run_chatpro_generation_benchmark.ps1",
         "docs/chatchat_pro/ARCHITECTURE.md",
         "docs/chatchat_pro/API_EXAMPLES.md",
         "docs/chatchat_pro/INTERVIEW_NOTES.md",
+        "docs/chatchat_pro/PERFORMANCE.md",
+        "docs/chatchat_pro/SECURITY.md",
     ]
 
     assert all((REPO_ROOT / item).is_file() for item in required)

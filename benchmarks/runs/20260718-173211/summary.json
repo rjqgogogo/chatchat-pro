@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-07-18T09:32:14.063980+00:00",
+  "dataset": {
+    "version": "qa_v1",
+    "path": "D:/chatchat-pro/benchmarks/datasets/qa_v1.jsonl",
+    "count": 120
+  },
+  "reproducibility": {
+    "git_commit": "c0487e0",
+    "embedding_model": "deterministic-hash-embedding-v1",
+    "reranker": "none",
+    "chunk_strategy": "versioned-corpus-chunks",
+    "top_k": 5
+  },
+  "results": [
+    {
+      "system": "upstream_baseline",
+      "metrics": {
+        "count": 120,
+        "top_k": 5,
+        "hit_at_k": 0.9,
+        "recall_at_k": 0.9,
+        "mrr": 0.9,
+        "citation_precision": 1.0,
+        "refusal_accuracy": 0.9
+      }
+    },
+    {
+      "system": "chatchat_pro",
+      "metrics": {
+        "count": 120,
+        "top_k": 5,
+        "hit_at_k": 0.9,
+        "recall_at_k": 0.9583333333333334,
+        "mrr": 0.9583333333333334,
+        "citation_precision": 1.0,
+        "refusal_accuracy": 0.9583333333333334
+      }
+    }
+  ]
+}

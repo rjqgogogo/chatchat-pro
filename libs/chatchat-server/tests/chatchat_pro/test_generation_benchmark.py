@@ -1,0 +1,60 @@
+import asyncio
+from pathlib import Path
+
+from chatchat_pro.evaluation.dataset_v2 import CorpusV2Item, EvidenceSpan, QAExampleV2
+from chatchat_pro.evaluation.generation_benchmark import evaluate_generation
+from chatchat_pro.models.openai import LocalEvidenceChatClient
+
+
+def test_generation_benchmark_records_stream_and_refusal_metrics(
+    tmp_path: Path,
+) -> None:
+    item = CorpusV2Item(
+        document_id="doc-a",
+        chunk_id="chunk-a",
+        citation_id="doc-a:p1:chunk-a",
+        title="Policy",
+        text="密码有效期十分钟。",
+        source="a.md",
+        page=1,
+        section="Security",
+        kind="paragraph",
+        role="child",
+    )
+    answerable = QAExampleV2(
+        id="qa_v2_a",
+        question="密码有效期多久？",
+        answer="十分钟。",
+        answerable=True,
+        category="single_fact",
+        difficulty="easy",
+        source_document_ids=["doc-a"],
+        expected_chunk_ids=["chunk-a"],
+        expected_citation_ids=[item.citation_id],
+        evidence_spans=[
+            EvidenceSpan(
+                document_id="doc-a",
+                chunk_id="chunk-a",
+                citation_id=item.citation_id,
+                page=1,
+                section="Security",
+                quote=item.text,
+                start_char=0,
+                end_char=len(item.text),
+            )
+        ],
+        notes="fixture",
+        review_status="reviewed",
+    )
+    refused = answerable.model_copy(update={
+        "id": "qa_v2_b", "question": "火星氧气配额是多少？", "answer": "没有证据。",
+        "answerable": False, "category": "unanswerable", "source_document_ids": [],
+        "expected_chunk_ids": [], "expected_citation_ids": [], "evidence_spans": [],
+    })
+    summary = asyncio.run(evaluate_generation(
+        [answerable, refused], [item], LocalEvidenceChatClient(),
+        output_dir=tmp_path / "run", model_id="fixture",
+    ))
+    assert summary["metrics"]["streaming_rows"] == 1
+    assert summary["metrics"]["refusal_accuracy"] == 1.0
+    assert (tmp_path / "run" / "raw.jsonl").is_file()

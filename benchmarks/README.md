@@ -1,5 +1,35 @@
 # ChatChat Pro benchmark evidence
 
+The current retrieval evidence is `qa_v2` (150 reviewed Chinese questions)
+over `corpus_v2` (24 public documents). It is generated with real local
+SentenceTransformer and CrossEncoder adapters:
+
+```powershell
+.\scripts\run_chatpro_benchmark_v2.ps1 -TopK 5 -CandidateLimit 30
+```
+
+The output directory contains `raw.jsonl`, `summary.json`, `comparison.md` and
+`error_analysis.md`. The summary includes corpus/dataset hashes, model IDs,
+cache status and measured latency. The older `qa_v1` deterministic run remains
+available for regression comparison below.
+
+Latest real-model retrieval run:
+[`v2-20260718-172453`](runs/v2-20260718-172453/).
+
+| System | Hit@5 | Recall@5 | MRR | nDCG@5 |
+| --- | ---: | ---: | ---: | ---: |
+| BM25 only | 0.3308 | 0.2885 | 0.2072 | 0.2147 |
+| Vector only | 0.3231 | 0.2846 | 0.2206 | 0.2257 |
+| Hybrid RRF | 0.3538 | 0.3154 | 0.2273 | 0.2404 |
+| Hybrid RRF + CrossEncoder | 0.2615 | 0.2231 | 0.1341 | 0.1490 |
+
+The measured English MiniLM reranker reduced Chinese retrieval quality. This
+negative result is retained as model-selection evidence rather than presented
+as an improvement. The generation subset run
+[`generation-20260718-172139`](runs/generation-20260718-172139/) used 12
+questions across all six categories and recorded refusal accuracy 1.0000 and
+citation precision/recall 0.9000.
+
 The public `qa_v1` dataset contains 120 Chinese questions: 108 answerable items
 grounded in 27 synthetic policy chunks and 12 out-of-scope questions. No private
 documents or remote model credentials are used.

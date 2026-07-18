@@ -4,6 +4,15 @@
 
 ### Added
 
+- Persistent SQLite tenancy records for memberships and API keys, including
+  expiry/revocation checks, a local demo UI at `/chatpro`, and a Windows CI
+  workflow for the ChatChat Pro test, Ruff and QA validation gates.
+- Four-way real-model `qa_v2` retrieval evidence and a real
+  OpenAI-compatible streaming generation subset, including measured negative
+  reranker results, latency, citation, refusal and categorized failure data.
+- Upload hardening for bounded streaming reads, extension/MIME/signature
+  validation, DOCX archive limits and cleanup after parser failures.
+
 - Stable `corpus_v2` chunks with source-id-derived citations and bounded
   structure-aware references, plus a 150-item manually reviewed `qa_v2` dataset
   covering factual, numeric/conditional, cross-section, multi-document,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -25,6 +26,8 @@ class APIKeyRecord(BaseModel):
     tenant_id: str = Field(min_length=1)
     user_id: str = Field(min_length=1)
     enabled: bool = True
+    expires_at: datetime | None = None
+    revoked_at: datetime | None = None
 
     @classmethod
     def from_plaintext(
@@ -98,13 +101,26 @@ class JWTAuthenticator:
 
 
 class APIKeyAuthenticator:
-    def __init__(self, records: list[APIKeyRecord]) -> None:
+    def __init__(
+        self,
+        records: list[APIKeyRecord],
+        *,
+        loader: Callable[[], list[APIKeyRecord]] | None = None,
+    ) -> None:
         self.records = records
+        self.loader = loader
 
     def authenticate(self, api_key: str) -> Identity:
         supplied_hash = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
-        for record in self.records:
-            if record.enabled and hmac.compare_digest(record.key_hash, supplied_hash):
+        records = self.loader() if self.loader is not None else self.records
+        now = datetime.now(UTC)
+        for record in records:
+            if (
+                record.enabled
+                and record.revoked_at is None
+                and (record.expires_at is None or record.expires_at > now)
+                and hmac.compare_digest(record.key_hash, supplied_hash)
+            ):
                 return Identity(
                     tenant_id=record.tenant_id,
                     user_id=record.user_id,

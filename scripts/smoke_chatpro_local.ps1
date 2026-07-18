@@ -45,7 +45,7 @@ import httpx
 base = os.environ["CHATPRO_SMOKE_BASE_URL"]
 headers = {"Authorization": f"Bearer {os.environ['CHATPRO_SMOKE_TOKEN']}"}
 sample = Path("data/chatpro/demo/employee_handbook.md")
-with httpx.Client(timeout=30) as client:
+with httpx.Client(timeout=30, trust_env=False) as client:
     with sample.open("rb") as stream:
         upload = client.post(
             f"{base}/api/chatpro/v1/knowledge-bases/demo/documents",
