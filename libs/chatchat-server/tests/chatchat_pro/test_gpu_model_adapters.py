@@ -36,6 +36,20 @@ def test_pinned_local_snapshot_is_preferred_without_network(tmp_path: Path) -> N
     assert _model_source(spec, tmp_path) == (str(snapshot), None)
 
 
+def test_incomplete_snapshot_is_not_treated_as_reusable_cache(tmp_path: Path) -> None:
+    from chatchat_pro.models.gpu import _model_source
+
+    spec = GPUModelSpec(model_id="org/model", revision="abc123")
+    snapshots = tmp_path / "hub/models--org--model/snapshots"
+    snapshots.mkdir(parents=True)
+    (snapshots / "abc123.incomplete").write_bytes(b"partial")
+    assert _model_source(spec, tmp_path) == ("org/model", "abc123")
+
+    complete = snapshots / "abc123"
+    complete.mkdir()
+    assert _model_source(spec, tmp_path) == (str(complete), None)
+
+
 def test_adaptive_batch_halves_on_oom_and_preserves_order() -> None:
     calls: list[int] = []
 
@@ -89,6 +103,20 @@ def test_embedding_applies_official_query_and_passage_prefixes(tmp_path: Path) -
     asyncio.run(adapter.embed_queries(["问题"]))
     asyncio.run(adapter.embed_documents(["证据"]))
     assert seen == [["query: 问题"], ["passage: 证据"]]
+
+
+def test_embedding_model_failure_propagates_without_oom_retry(tmp_path: Path) -> None:
+    def failed_encoder(*_args: object, **_kwargs: object) -> list[list[float]]:
+        raise RuntimeError("model load failed")
+
+    adapter = GPUSentenceTransformerEmbedding(
+        GPUModelSpec(model_id="model", revision="pinned", device="cpu"),
+        cache_dir=tmp_path,
+        encoder=failed_encoder,
+    )
+    with pytest.raises(RuntimeError, match="model load failed"):
+        asyncio.run(adapter.embed_queries(["query"]))
+    assert adapter.oom_retries == 0
 
 
 def test_reranker_uses_safe_batch_after_mocked_oom(tmp_path: Path) -> None:
