@@ -12,6 +12,7 @@ from chatchat_pro.api.router import router
 from chatchat_pro.api.ui import router as ui_router
 from chatchat_pro.config.settings import ChatProSettings, get_settings
 from chatchat_pro.domain.tenancy import KnowledgeBaseMembership, Role
+from chatchat_pro.generation.alignment import AlignmentPolicy, CitationAlignmentService
 from chatchat_pro.generation.service import EvidenceBoundGenerator
 from chatchat_pro.indexing.sqlite_store import SQLiteIndexStore
 from chatchat_pro.indexing.sync import IncrementalIndexer
@@ -163,7 +164,20 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
         reranker=reranker,
         context_budget_chars=4000,
     )
-    chat_service = EvidenceBoundGenerator(chat_model, retriever=retriever)
+    alignment_service = CitationAlignmentService(
+        policy=AlignmentPolicy(
+            lexical_threshold=settings.alignment_lexical_threshold,
+            reranker_threshold=settings.alignment_reranker_threshold,
+        ),
+        reranker=(
+            reranker if settings.citation_alignment_mode == "reranker" else None
+        ),
+    )
+    chat_service = EvidenceBoundGenerator(
+        chat_model,
+        retriever=retriever,
+        alignment_service=alignment_service,
+    )
     jwt_auth = JWTAuthenticator(_jwt_secret(settings))
     tenancy = SQLiteTenancyStore(Path(paths["database"]))
     if tenancy.find(
@@ -203,6 +217,7 @@ def create_local_app(settings: ChatProSettings | None = None) -> FastAPI:
     app.state.chatpro_parser_registry = ParserRegistry.local_default()
     app.state.chatpro_retriever = retriever
     app.state.chatpro_chat_service = chat_service
+    app.state.chatpro_alignment_service = alignment_service
     app.state.chatpro_authenticator = authenticator
     app.state.chatpro_authorizer = Authorizer(memberships)
     app.state.chatpro_audit_logger = JSONLAuditLogger(

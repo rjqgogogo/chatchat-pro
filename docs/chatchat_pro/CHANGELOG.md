@@ -10,6 +10,10 @@
 - Versioned Prompt v1/v2/v3 assembly, typed claim drafts, one bounded structured
   repair, allowlist-first claim cleanup, partial answers, and validated claim
   token/final SSE rendering.
+- A runtime-integrated `CitationAlignmentService` with strict numeric/date/
+  entity/negation/condition/comparison checks, parent-child aliasing,
+  multilingual reranker/NLI ports, dev calibration, redacted fallback reasons,
+  and unsupported-claim removal.
 
 - AutoDL RTX 5090 bootstrap/activation/doctor scripts, an isolated CUDA 12.8
   Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.

@@ -28,6 +28,28 @@ class GeneratedClaim(BaseModel):
     supported: bool = True
 
 
+class CitationAlignmentRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_index: int = Field(ge=0)
+    citation_id: str
+    supported: bool
+    deterministic_score: float = Field(ge=0, le=1)
+    reranker_score: float | None = None
+    nli_score: float | None = None
+    reasons: list[str] = Field(default_factory=list)
+
+
+class CitationAudit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    raw_count: int = Field(default=0, ge=0)
+    valid_count: int = Field(default=0, ge=0)
+    unknown_count: int = Field(default=0, ge=0)
+    redundant_count: int = Field(default=0, ge=0)
+    alias_mapped_count: int = Field(default=0, ge=0)
+
+
 class GeneratedAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -42,6 +64,10 @@ class GeneratedAnswer(BaseModel):
     missing_evidence: list[str] = Field(default_factory=list)
     validator_errors: list[str] = Field(default_factory=list)
     prompt_version: str | None = None
+    validator_version: str | None = None
+    alignment_score: float | None = None
+    alignment: list[CitationAlignmentRecord] = Field(default_factory=list)
+    citation_audit: CitationAudit = Field(default_factory=CitationAudit)
 
 
 class TokenEvent(BaseModel):

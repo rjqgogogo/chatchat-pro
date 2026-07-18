@@ -9,6 +9,7 @@ from typing import Protocol
 
 from chatchat_pro.domain.generation import FinalEvent, GeneratedAnswer, TokenEvent
 from chatchat_pro.domain.retrieval import RetrievalResult, RetrievalScope
+from chatchat_pro.generation.alignment import CitationAlignmentService
 from chatchat_pro.generation.citations import (
     CitationValidationError,
     CitationValidator,
@@ -21,6 +22,7 @@ from chatchat_pro.generation.prompt import (
 from chatchat_pro.generation.structured import (
     StructuredGenerationError,
     parse_with_one_repair,
+    render_claims,
     validate_structured_allowlist,
 )
 
@@ -54,12 +56,14 @@ class EvidenceBoundGenerator:
         validator: CitationValidator | None = None,
         retriever: Retriever | None = None,
         prompt_version: str = PROMPT_VERSION,
+        alignment_service: CitationAlignmentService | None = None,
     ) -> None:
         self.model = model
         self.policy = policy or EvidencePolicy()
         self.validator = validator or CitationValidator(strict=False)
         self.retriever = retriever
         self.prompt_version = prompt_version
+        self.alignment_service = alignment_service
 
     def _evidence_score(self, retrieval: RetrievalResult) -> float:
         return max((context.score for context in retrieval.contexts), default=0.0)
@@ -115,12 +119,66 @@ class EvidenceBoundGenerator:
             parsed = await parse_with_one_repair(raw_text, self.model, allowed)
         except StructuredGenerationError:
             return self._structured_failure(retrieval)
-        return validate_structured_allowlist(
+        answer = validate_structured_allowlist(
             parsed.draft,
             retrieval.contexts,
             evidence_score=self._evidence_score(retrieval),
             repair_attempted=parsed.repair_attempted,
             uncertainty_message=self.policy.uncertainty_message,
+            citation_aliases=(
+                self.alignment_service.citation_aliases
+                if self.alignment_service is not None
+                else None
+            ),
+        )
+        if self.alignment_service is None or not answer.claims:
+            return answer
+        aligned = await self.alignment_service.align(answer.claims, retrieval.contexts)
+        errors = [*answer.validator_errors, *aligned.errors]
+        for record in aligned.records:
+            if not record.supported:
+                errors.append(f"claim_{record.claim_index}:citation_alignment_removed")
+        errors = list(dict.fromkeys(errors))
+        if not aligned.claims:
+            return GeneratedAnswer(
+                status="insufficient_evidence",
+                text=self.policy.uncertainty_message,
+                evidence_score=answer.evidence_score,
+                uncertainty=self.policy.uncertainty_message,
+                missing_evidence=answer.missing_evidence,
+                validator_errors=errors,
+                prompt_version=self.prompt_version,
+                validator_version=self.alignment_service.version,
+                alignment_score=aligned.score,
+                alignment=aligned.records,
+            )
+        allowed = {
+            context.citation.citation_id: context.citation
+            for context in retrieval.contexts
+        }
+        citation_ids = list(
+            dict.fromkeys(
+                citation_id
+                for claim in aligned.claims
+                for citation_id in claim.citation_ids
+            )
+        )
+        status = (
+            "partial"
+            if answer.status == "partial" or aligned.removed_claim_indexes
+            else "answered"
+        )
+        return answer.model_copy(
+            update={
+                "status": status,
+                "text": render_claims(aligned.claims),
+                "citations": [allowed[item] for item in citation_ids],
+                "claims": aligned.claims,
+                "validator_errors": errors,
+                "validator_version": self.alignment_service.version,
+                "alignment_score": aligned.score,
+                "alignment": aligned.records,
+            }
         )
 
     async def generate(self, query: str, retrieval: RetrievalResult) -> GeneratedAnswer:

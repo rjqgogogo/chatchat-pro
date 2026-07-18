@@ -130,6 +130,26 @@ def test_claim_and_validity_denominators_are_null_when_unavailable():
     assert metrics["redundant_citation_rate"] is None
 
 
+def test_structured_citation_audit_preserves_unknown_and_duplicate_denominators():
+    metrics = calculate_generation_metrics(
+        [
+            _row(
+                citation_audit={
+                    "raw_count": 3,
+                    "valid_count": 2,
+                    "unknown_count": 1,
+                    "redundant_count": 1,
+                    "alias_mapped_count": 0,
+                }
+            )
+        ]
+    )
+
+    assert metrics["citation_id_validity"] == pytest.approx(2 / 3)
+    assert metrics["redundant_citation_rate"] == pytest.approx(1 / 3)
+    assert metrics["citation_counts"]["valid"] == 2
+
+
 def test_percentile_and_citation_parser_boundaries():
     assert percentile([], 0.95) == 0.0
     assert percentile([1, 2, 3, 4, 5], 0.5) == 3.0

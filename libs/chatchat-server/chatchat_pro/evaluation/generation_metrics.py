@@ -87,7 +87,7 @@ def _citation_metrics(
     family_precisions: list[float] = []
     family_recalls: list[float] = []
     predicted_total = expected_total = exact_match_total = family_match_total = 0
-    emitted_total = valid_total = redundant_total = 0
+    emitted_total = validity_emitted_total = valid_total = redundant_total = 0
 
     for row in answerable:
         predicted = list(dict.fromkeys(_citation_ids(row, "predicted_citation_ids")))
@@ -108,11 +108,20 @@ def _citation_metrics(
         family_match_total += family_matches
 
     for row in rows:
+        audit = row.get("citation_audit")
+        if isinstance(audit, Mapping):
+            raw_count = int(audit.get("raw_count", 0))
+            emitted_total += raw_count
+            validity_emitted_total += raw_count
+            redundant_total += int(audit.get("redundant_count", 0))
+            valid_total += int(audit.get("valid_count", 0))
+            continue
         emitted = _emitted_citation_ids(row)
         emitted_total += len(emitted)
         redundant_total += len(emitted) - len(dict.fromkeys(emitted))
         if allowed_by_example is not None:
             allowed = allowed_by_example.get(str(row.get("example_id")), set())
+            validity_emitted_total += len(emitted)
             valid_total += sum(item in allowed for item in emitted)
 
     answerable_count = len(answerable)
@@ -137,14 +146,18 @@ def _citation_metrics(
         ),
         "citation_family_recall_micro": _ratio(family_match_total, expected_total),
         "citation_id_validity": (
-            _ratio(valid_total, emitted_total)
-            if allowed_by_example is not None
+            _ratio(valid_total, validity_emitted_total)
+            if validity_emitted_total
             else None
         ),
         "redundant_citation_rate": _ratio(redundant_total, emitted_total),
         "citation_counts": {
             "emitted": emitted_total,
-            "valid": valid_total if allowed_by_example is not None else None,
+            "valid": (
+                valid_total
+                if validity_emitted_total
+                else None
+            ),
             "redundant": redundant_total,
             "predicted_unique": predicted_total,
             "expected_unique": expected_total,

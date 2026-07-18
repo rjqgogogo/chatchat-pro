@@ -125,6 +125,13 @@ def test_allowlist_removes_unknown_deduplicates_and_marks_partial():
         "claim_1:unknown_citation",
         "claim_1:no_allowed_citation",
     ]
+    assert answer.citation_audit.model_dump() == {
+        "raw_count": 4,
+        "valid_count": 2,
+        "unknown_count": 2,
+        "redundant_count": 1,
+        "alias_mapped_count": 0,
+    }
 
 
 def test_prompt_treats_injection_as_document_data_and_lists_allowlist():

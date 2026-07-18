@@ -46,6 +46,9 @@ class ChatProSettings(BaseSettings):
     local_rerank_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     local_model_cache_dir: Path = Path("./data/chatpro/models")
     force_local_rerank: bool = False
+    citation_alignment_mode: Literal["deterministic", "reranker"] = "deterministic"
+    alignment_lexical_threshold: float = Field(default=0.08, ge=0, le=1)
+    alignment_reranker_threshold: float = 0.0
 
     database_url: str = "sqlite:///./data/chatpro.db"
     vector_backend: Literal["faiss", "chroma", "milvus", "memory"] = "faiss"
@@ -77,6 +80,7 @@ class ChatProSettings(BaseSettings):
             "chat_model": self.chat_model,
             "embedding_model": self.embedding_model,
             "rerank_model": self.rerank_model,
+            "citation_alignment_mode": self.citation_alignment_mode,
             "database_backend": self.database_url.split(":", maxsplit=1)[0],
             "vector_backend": self.vector_backend,
             "trace_backend": self.trace_backend,
@@ -95,6 +99,10 @@ class ChatProSettings(BaseSettings):
                 "timeout_seconds": self.request_timeout_seconds,
                 "rate_limit_requests": self.rate_limit_requests,
                 "rate_limit_window_seconds": self.rate_limit_window_seconds,
+            },
+            "generation": {
+                "alignment_lexical_threshold": self.alignment_lexical_threshold,
+                "alignment_reranker_threshold": self.alignment_reranker_threshold,
             },
         }
 

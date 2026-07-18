@@ -25,12 +25,14 @@ class SafeConfigResponse(StrictResponse):
     chat_model: str
     embedding_model: str
     rerank_model: str
+    citation_alignment_mode: str
     database_backend: str
     vector_backend: str
     trace_backend: str
     credentials: dict[str, bool]
     optional_services: dict[str, bool]
     request_controls: dict[str, float | int]
+    generation: dict[str, float]
 
 
 class ChatStreamRequest(StrictResponse):

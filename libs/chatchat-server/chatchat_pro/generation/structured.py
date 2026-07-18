@@ -9,7 +9,12 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from chatchat_pro.domain.generation import ClaimType, GeneratedAnswer, GeneratedClaim
+from chatchat_pro.domain.generation import (
+    CitationAudit,
+    ClaimType,
+    GeneratedAnswer,
+    GeneratedClaim,
+)
 from chatchat_pro.domain.retrieval import Citation, RetrievalContext
 from chatchat_pro.generation.prompt import PROMPT_V3, build_repair_prompt
 
@@ -99,6 +104,10 @@ def _render_claim(claim: GeneratedClaim) -> str:
     return f"{text}{separator}{citations}"
 
 
+def render_claims(claims: list[GeneratedClaim]) -> str:
+    return "\n".join(_render_claim(claim) for claim in claims)
+
+
 def validate_structured_allowlist(
     draft: StructuredAnswerDraft,
     contexts: list[RetrievalContext],
@@ -106,6 +115,7 @@ def validate_structured_allowlist(
     evidence_score: float,
     repair_attempted: bool = False,
     uncertainty_message: str = "当前知识库证据不足，暂不作答。",
+    citation_aliases: dict[str, str] | None = None,
 ) -> GeneratedAnswer:
     """Apply the non-semantic M8.2 boundary before alignment validation."""
 
@@ -115,8 +125,22 @@ def validate_structured_allowlist(
     claims: list[GeneratedClaim] = []
     errors: list[str] = []
     removed_claims = 0
+    aliases = citation_aliases or {}
+    raw_count = valid_count = unknown_count = redundant_count = alias_count = 0
     for index, claim in enumerate(draft.claims):
-        deduplicated = list(dict.fromkeys(claim.citation_ids))
+        mapped = [aliases.get(item, item) for item in claim.citation_ids]
+        mapped_count = sum(
+            original != canonical
+            for original, canonical in zip(claim.citation_ids, mapped, strict=True)
+        )
+        if mapped_count:
+            errors.append(f"claim_{index}:citation_alias_mapped")
+            alias_count += mapped_count
+        deduplicated = list(dict.fromkeys(mapped))
+        raw_count += len(mapped)
+        valid_count += sum(item in allowed for item in mapped)
+        unknown_count += sum(item not in allowed for item in mapped)
+        redundant_count += len(mapped) - len(deduplicated)
         if len(deduplicated) != len(claim.citation_ids):
             errors.append(f"claim_{index}:duplicate_citation")
         unknown = [item for item in deduplicated if item not in allowed]
@@ -147,6 +171,13 @@ def validate_structured_allowlist(
             missing_evidence=missing,
             validator_errors=errors,
             prompt_version=PROMPT_V3,
+            citation_audit=CitationAudit(
+                raw_count=raw_count,
+                valid_count=valid_count,
+                unknown_count=unknown_count,
+                redundant_count=redundant_count,
+                alias_mapped_count=alias_count,
+            ),
         )
     status = (
         "partial"
@@ -158,7 +189,7 @@ def validate_structured_allowlist(
     )
     return GeneratedAnswer(
         status=status,
-        text="\n".join(_render_claim(claim) for claim in claims),
+        text=render_claims(claims),
         citations=[allowed[item] for item in citation_ids],
         evidence_score=evidence_score,
         claims=claims,
@@ -166,4 +197,11 @@ def validate_structured_allowlist(
         missing_evidence=missing,
         validator_errors=errors,
         prompt_version=PROMPT_V3,
+        citation_audit=CitationAudit(
+            raw_count=raw_count,
+            valid_count=valid_count,
+            unknown_count=unknown_count,
+            redundant_count=redundant_count,
+            alias_mapped_count=alias_count,
+        ),
     )
