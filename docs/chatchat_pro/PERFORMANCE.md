@@ -65,3 +65,19 @@ Torch allocated, and 12.21 GB process max RSS. Deterministic fault injection
 verified OOM batch halving to four and timeout classification; the real run had
 zero OOM. `gpu-performance-20260718-152852` is retained as a rejected harness
 run because it incorrectly included an initial 100-task backlog in latency.
+
+## M8.2 generation and refreshed GPU load
+
+The selected fixed60 generation run reduced p50/p95 from `3.342/14.885 s` to
+`2.172/7.138 s`. The paired p95 delta was `-7,747.6 ms` (95% CI
+`[-10,989.7, -5,143.1]`). The final uncached 150-row run measured
+p50/p95/p99 `2.160/5.532/7.813 s`; generation dominated p95 at `5.524 s`,
+while context packing, parsing and citation validation were about `6.4 ms`,
+`0.21 ms` and `0.29 ms` at p95.
+
+The refreshed GPU run completed 100 requests at each concurrency 1/4/8/16 with
+zero failures. Throughput remained about `3.41 q/s`; p95 queue latency was
+`366/1,301/2,500/4,886 ms`. GPU utilization peaked at 100%, device memory at
+27,878 MiB, Torch allocation at 10.88 GB and process max RSS at 12.21 GB.
+Artifacts are `m8-2-all150-final-20260719-f424b6b5` and
+`m8-2-gpu-performance-20260719-f424b6b5`.

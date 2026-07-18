@@ -77,6 +77,14 @@ ablation, 60-row real SSE run, GPU load/stability evidence and loopback service
 are reproducible. Held-out retrieval targets passed; generation citation
 precision remained 0.5390 versus the 0.70 goal and is retained as a limitation.
 
+M8.2 generation-quality status (2026-07-19): **complete with exact citation
+precision below target**. Claim-level structured generation, citation
+allowlisting/alignment ablations, dev-selected context packing, false-refusal
+reduction and DeepSeek tail controls are implemented. Fixed60 answer rate/false
+refusal/p95 improved to 0.940/0.060/7.138 s and full150 to
+0.938/0.062/5.532 s. Exact citation precision was 0.626 fixed60 and 0.670
+full150 versus the 0.70 goal; the miss and all negative ablations are retained.
+
 ### M0 - Reproducible upstream baseline
 
 Deliverables:

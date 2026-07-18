@@ -122,3 +122,30 @@ multi-source questions still fail; four held-out candidates miss expected
 evidence; citation precision remains below target. Public deployment,
 PostgreSQL/Redis/Milvus/MinerU/Langfuse services, Nginx, TLS and backups remain
 M9 and were not performed.
+
+## AutoDL M8.2 final verification
+
+Date: 2026-07-19 UTC. Evidence commit: `95ae0b00`. Source/defaults commit:
+`f424b6b5`.
+
+| Gate | Result |
+| --- | --- |
+| ChatChat Pro tests | 134 passed |
+| full server tests | 143 passed |
+| Ruff and `git diff --check` | passed |
+| Bash syntax | passed |
+| PowerShell parser | unavailable on AutoDL; prior Windows evidence retained |
+| formal qa_v2 validation | valid 150, all category counts passed |
+| qa_v1 deterministic regression | 120 examples completed in a fresh runtime run |
+| GPU smoke | RTX 5090 FP16/BF16 finite |
+| frozen retrieval rerun | Hit@5 0.9103, MRR 0.7701 |
+| generation scale | 60 paired plus 150 uncached real SSE rows |
+| retrieval concurrency | 1/4/8/16 x 100, zero failures in every profile |
+| staged evidence secret scan | passed |
+
+Fixed60 exact citation precision/recall was `0.6257/0.6600`, answerable answer
+rate `0.9400`, false refusal `0.0600`, refusal accuracy `1.0000` and p95
+`7.138 s`. Full150 was `0.6699/0.6769`, `0.9385`, `0.0615`, `1.0000` and
+`5.532 s`. Citation precision remained below 0.70; all other stated M8.2
+quality/latency/retrieval targets passed. See
+[`GENERATION_QUALITY_M8_2.md`](GENERATION_QUALITY_M8_2.md).

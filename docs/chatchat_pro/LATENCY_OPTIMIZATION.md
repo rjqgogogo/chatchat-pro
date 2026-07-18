@@ -51,9 +51,15 @@ These controls do not disable citation validation. Provider connection and
 generation long tails remain an external boundary and are reported from raw
 runs rather than hidden through sample removal.
 
-## Evidence placeholders
+## Measured evidence
 
-Measured baseline/final p50/p95/p99, stage percentiles, cold/warm cache status,
-model parameters and provider-tail examples are added only after the paired
-real SSE runs finish. The authoritative files are `raw.jsonl`, `summary.json`
-and `latency_breakdown.json` in the timestamped M8.2 run directories.
+Fixed60 p50/p95 moved from `3.342/14.885 s` to `2.172/7.138 s`; paired p95
+delta was `-7,747.6 ms` with 95% CI `[-10,989.7, -5,143.1]`. Full150
+p50/p95/p99 was `2.160/5.532/7.813 s`. DeepSeek thinking mode was the main
+tail source: dev p95 was 25.085 s at 900 tokens and 51.242 s at 1,800 tokens,
+whereas explicit non-thinking JSON mode reduced dev p95 to 4.752 s. The one
+remaining full-run validation failure (`qa_v2_072`) took 16.713 s and remains
+in the slow list.
+
+Evidence is in the fixed60 comparison and `m8-2-all150-final-20260719-f424b6b5`
+summary/latency artifacts.

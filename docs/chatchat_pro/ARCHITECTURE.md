@@ -78,3 +78,22 @@ Child chunks carry enriched title/section text only for retrieval; generation
 receives raw citation text. Model imports are lazy and isolated in the GPU
 profile. Every hierarchical filter has a global fallback and never reads QA
 expected source IDs.
+
+## M8.2 claim-generation boundary
+
+```mermaid
+flowchart LR
+    R["Frozen ranked contexts"] --> P["Generation-only packer"]
+    P --> V3["Prompt v3 typed claims"]
+    V3 --> J["JSON parse + one bounded repair"]
+    J --> W["Request-local citation allowlist"]
+    W --> A["Optional deterministic / Gemma alignment"]
+    A --> S["Adjacent claim citations"]
+    S --> E["Validated token events + typed final SSE"]
+```
+
+The default is the dev-selected `prompt-only` alignment layer: typed parsing and
+the citation allowlist are mandatory, while semantic removal is opt-in because
+the M8.2 Gemma calibration over-deleted valid dev citations. JSON mode and the
+DeepSeek thinking toggle are typed settings; non-DeepSeek compatible profiles
+leave them disabled/default unless explicitly configured.

@@ -98,6 +98,20 @@ citation recall `0.6400`，但 citation precision 仅 `0.5390`，没有达到
 [AutoDL 环境](docs/chatchat_pro/AUTODL_GPU_SETUP.md)。CPU/GPU 决定速度和
 可运行模型规模，并不会让同一模型自动变准。
 
+### M8.2 生成质量与延迟收口
+
+冻结 M8.1 检索后，M8.2 增加 Claim 级结构化输出、引用相邻渲染、独立对齐
+验证器、生成上下文打包、分阶段延迟、JSON mode 与 DeepSeek thinking 控制。
+固定 60 题最终实测 answerable 回答率 `0.9400`、误拒答 `0.0600`、拒答准确率
+`1.0000`、exact citation precision/recall `0.6257/0.6600`，p95 从
+`14.885` 秒降到 `7.138` 秒（约 `52.1%`）。全量 150 题真实 SSE 为
+`0.9385/0.0615/1.0000/0.6699/0.6769`，p95 `5.532` 秒。
+
+引用召回、误拒答、拒答安全、检索回归与延迟目标通过；exact citation
+precision 的 `0.70` 目标未达到，未通过改写 expected citation 或隐藏失败样本
+修饰结果。完整矩阵、配对 bootstrap、失败分析和验收表见
+[M8.2 生成质量报告](docs/chatchat_pro/GENERATION_QUALITY_M8_2.md)。
+
 ## 上游项目原始说明
 
 以下内容保留上游项目介绍与归属信息。

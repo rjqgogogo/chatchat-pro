@@ -74,3 +74,13 @@ The M8.2 paired matrix names the layers precisely:
 Every raw M8.2 row stores safe validator version, per-pair deterministic/model
 scores and reason codes. The SSE final event exposes validated claims and IDs;
 it never exposes internal system prompts or sensitive runtime configuration.
+
+## Measured calibration outcome
+
+The permissive Gemma dev run recorded 104 claim/citation pairs. A 5% false
+accept ceiling selected threshold 16.25 but caused 93.44% false refusal; the
+uncalibrated strict layer reduced answer rate to 0.6346 and exact citation
+precision/recall to 0.4247/0.4231. Full-candidate Gemma and lexical reassignment
+also underperformed offline dev checks. Therefore final runs use `prompt-only`
+with mandatory ID allowlisting; the independent validator remains available as
+an opt-in layer and the negative evidence is retained rather than hidden.

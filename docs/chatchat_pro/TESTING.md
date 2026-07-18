@@ -47,3 +47,22 @@ timing. A real run additionally validates pinned snapshot reuse, BF16 inference,
 GPU memory, 100 requests at each concurrency and service restart. Warnings from
 pydantic-settings, HTTPX TestClient and FAISS dependencies are reported, not
 suppressed.
+
+## M8.2 final matrix
+
+M8.2 added typed-claim parsing/repair, allowlist denominators, claim audit,
+alignment strict rules, context packing, sufficiency calibration, retry/deadline,
+paired bootstrap and frozen-M8.1 regression tests. The final AutoDL gate is
+134 ChatChat Pro tests and 143 full server tests, with Ruff passing.
+
+Real evidence is intentionally outside unit assertions:
+
+```bash
+python scripts/run_chatpro_gpu_generation.py --selection dev ...
+python scripts/run_chatpro_gpu_generation.py --selection fixed60 ...
+python scripts/run_chatpro_gpu_generation.py --selection all ...
+python scripts/compare_chatpro_generation_runs.py ...
+```
+
+The authoritative run does not read the response cache. Tests verify formulas
+and invariants; no target metric is hard-coded as a passing assertion.
