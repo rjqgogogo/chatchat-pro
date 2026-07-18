@@ -9,8 +9,10 @@ from chatchat_pro.domain.retrieval import RetrievalContext
 PROMPT_V1 = "evidence-bound-v1"
 PROMPT_V2 = "evidence-bound-v2-minimal-citations"
 PROMPT_V3 = "evidence-bound-v3-structured-claims"
-PROMPT_VERSION = PROMPT_V3
-SUPPORTED_PROMPT_VERSIONS = (PROMPT_V1, PROMPT_V2, PROMPT_V3)
+PROMPT_V3_MINIMAL = "evidence-bound-v3-structured-minimal-citations"
+PROMPT_VERSION = PROMPT_V3_MINIMAL
+STRUCTURED_PROMPT_VERSIONS = (PROMPT_V3, PROMPT_V3_MINIMAL)
+SUPPORTED_PROMPT_VERSIONS = (PROMPT_V1, PROMPT_V2, *STRUCTURED_PROMPT_VERSIONS)
 
 SYSTEM_PROMPT_V1 = """你是 ChatChat Pro 企业知识库助手。
 仅依据下方提供的证据回答，不使用证据之外的事实。
@@ -47,6 +49,20 @@ SYSTEM_PROMPT_V3 = """你是 ChatChat Pro 企业知识库助手。
 insufficient_evidence 时 claims 必须为空，并在 uncertainty 中简述缺少什么证据。
 """
 
+SYSTEM_PROMPT_V3_MINIMAL = SYSTEM_PROMPT_V3 + """
+引用选择规则：
+1. 单一事实 Claim 只引用最直接、最精确的一条证据；
+   不要同时引用重复、背景性或仅相关的证据。
+2. 只有比较或多跳 Claim 才可使用多条引用，并且每个必要来源最多选择一条最直接证据。
+3. 不要为了增加引用数量而引用证据；若多个块都能支持同一 Claim，
+   选择语义最贴近问题和 Claim 的块。
+4. final_answer 不得加入 claims 中没有的事实。
+"""
+
+
+def is_structured_prompt(version: str) -> bool:
+    return version in STRUCTURED_PROMPT_VERSIONS
+
 
 def _evidence_text(contexts: list[RetrievalContext]) -> str:
     return "\n\n".join(
@@ -72,10 +88,15 @@ def build_evidence_prompt(
     if version not in SUPPORTED_PROMPT_VERSIONS:
         raise ValueError(f"Unsupported prompt version: {version}")
     evidence = _evidence_text(contexts)
-    if version == PROMPT_V3:
+    if is_structured_prompt(version):
         allowed = ", ".join(context.citation.citation_id for context in contexts)
+        system = (
+            SYSTEM_PROMPT_V3_MINIMAL
+            if version == PROMPT_V3_MINIMAL
+            else SYSTEM_PROMPT_V3
+        )
         return [
-            {"role": "system", "content": SYSTEM_PROMPT_V3},
+            {"role": "system", "content": system},
             {
                 "role": "user",
                 "content": (

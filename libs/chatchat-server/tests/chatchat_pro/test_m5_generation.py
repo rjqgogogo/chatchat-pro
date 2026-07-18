@@ -23,7 +23,12 @@ from chatchat_pro.domain.retrieval import (
 )
 from chatchat_pro.domain.tenancy import Identity
 from chatchat_pro.generation.citations import CitationValidationError, CitationValidator
-from chatchat_pro.generation.prompt import PROMPT_V1, PROMPT_V2, build_evidence_prompt
+from chatchat_pro.generation.prompt import (
+    PROMPT_V1,
+    PROMPT_V2,
+    PROMPT_VERSION,
+    build_evidence_prompt,
+)
 from chatchat_pro.generation.service import EvidenceBoundGenerator, EvidencePolicy
 
 
@@ -64,6 +69,7 @@ def test_evidence_prompt_contains_only_numbered_context_and_citation_rules():
     assert "员工门户" in serialized
     assert "answer_status" in serialized
     assert "allowed_citation_ids" in serialized
+    assert "只引用最直接、最精确的一条证据" in serialized
 
 
 def test_prompt_v1_v2_are_immutable_and_distinct_from_structured_v3():
@@ -233,6 +239,6 @@ def test_sse_stream_ends_with_structured_final_citation_payload():
     token_body, final_body = body.split("event: final", maxsplit=1)
     assert "answer_status" not in token_body
     assert '"claims"' in final_body
-    assert "evidence-bound-v3-structured-claims" in final_body
+    assert PROMPT_VERSION in final_body
     assert '"timings_ms"' in final_body
     assert "fake:p1:x" not in final_body

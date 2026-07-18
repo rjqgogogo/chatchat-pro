@@ -117,6 +117,7 @@ def validate_structured_allowlist(
     repair_attempted: bool = False,
     uncertainty_message: str = "当前知识库证据不足，暂不作答。",
     citation_aliases: dict[str, str] | None = None,
+    prompt_version: str = PROMPT_V3,
 ) -> GeneratedAnswer:
     """Apply the non-semantic M8.2 boundary before alignment validation."""
 
@@ -171,7 +172,7 @@ def validate_structured_allowlist(
             uncertainty=draft.uncertainty or uncertainty_message,
             missing_evidence=missing,
             validator_errors=errors,
-            prompt_version=PROMPT_V3,
+            prompt_version=prompt_version,
             citation_audit=CitationAudit(
                 raw_count=raw_count,
                 valid_count=valid_count,
@@ -203,7 +204,7 @@ def validate_structured_allowlist(
         uncertainty=draft.uncertainty,
         missing_evidence=missing,
         validator_errors=errors,
-        prompt_version=PROMPT_V3,
+        prompt_version=prompt_version,
         citation_audit=CitationAudit(
             raw_count=raw_count,
             valid_count=valid_count,

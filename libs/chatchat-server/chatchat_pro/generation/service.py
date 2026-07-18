@@ -30,9 +30,9 @@ from chatchat_pro.generation.context_packing import (
     ContextPackingService,
 )
 from chatchat_pro.generation.prompt import (
-    PROMPT_V3,
     PROMPT_VERSION,
     build_evidence_prompt,
+    is_structured_prompt,
 )
 from chatchat_pro.generation.structured import (
     StructuredGenerationError,
@@ -295,6 +295,7 @@ class EvidenceBoundGenerator:
                     **(citation_aliases or {}),
                 }
             ),
+            prompt_version=self.prompt_version,
         )
         if self.alignment_service is None or not answer.claims:
             timing_data["citation_validation_ms"] = (
@@ -401,7 +402,7 @@ class EvidenceBoundGenerator:
                     time.perf_counter() - model_started
                 ) * 1000
                 timings["generation_ms"] = timings["model_connection_ms"]
-                if self.prompt_version == PROMPT_V3:
+                if is_structured_prompt(self.prompt_version):
                     answer = await self._structured_answer(
                         text,
                         retrieval,
@@ -489,7 +490,7 @@ class EvidenceBoundGenerator:
                     if first_model_token is None:
                         first_model_token = time.perf_counter()
                     tokens.append(token)
-                    if self.prompt_version != PROMPT_V3:
+                    if not is_structured_prompt(self.prompt_version):
                         yield {
                             "event": "token",
                             "data": TokenEvent(delta=token).model_dump_json(),
@@ -501,7 +502,7 @@ class EvidenceBoundGenerator:
                 timings["generation_ms"] = (
                     generation_finished - model_started
                 ) * 1000
-                if self.prompt_version == PROMPT_V3:
+                if is_structured_prompt(self.prompt_version):
                     answer = await self._structured_answer(
                         "".join(tokens),
                         retrieval,

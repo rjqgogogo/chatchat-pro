@@ -44,6 +44,8 @@ from chatchat_pro.generation.prompt import (  # noqa: E402
     PROMPT_V1,
     PROMPT_V2,
     PROMPT_V3,
+    PROMPT_V3_MINIMAL,
+    is_structured_prompt,
 )
 from chatchat_pro.generation.sufficiency import (  # noqa: E402
     EvidenceSufficiencyPolicy,
@@ -57,7 +59,7 @@ from chatchat_pro.models.openai import OpenAIChatClient  # noqa: E402
 
 GEMMA_MODEL_ID = "BAAI/bge-reranker-v2-gemma"
 GEMMA_REVISION = "1787044f8b6fb740a9de4557c3a12377f84d9e17"
-PROMPTS = (PROMPT_V1, PROMPT_V2, PROMPT_V3)
+PROMPTS = (PROMPT_V1, PROMPT_V2, PROMPT_V3, PROMPT_V3_MINIMAL)
 
 
 def _sha256(path: Path) -> str:
@@ -87,7 +89,9 @@ def parse_args() -> argparse.Namespace:
         REPOSITORY_ROOT
         / "benchmarks/runs/generation-gpu-final-20260718-150147/raw.jsonl"
     ))
-    parser.add_argument("--prompt-version", choices=PROMPTS, default=PROMPT_V3)
+    parser.add_argument(
+        "--prompt-version", choices=PROMPTS, default=PROMPT_V3_MINIMAL
+    )
     parser.add_argument(
         "--validator-mode",
         choices=("prompt-only", "deterministic", "reranker"),
@@ -100,6 +104,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--pack-complex-top-k", type=int, default=8)
     parser.add_argument("--context-budget-chars", type=int, default=6000)
     parser.add_argument("--dedup-threshold", type=float, default=0.88)
+    parser.add_argument("--max-per-document", type=int, default=3)
     parser.add_argument("--no-parent-merge", action="store_true")
     parser.add_argument("--alignment-lexical-threshold", type=float, default=0.08)
     parser.add_argument("--alignment-reranker-threshold", type=float, default=0.0)
@@ -215,6 +220,7 @@ def _context_packer(args: argparse.Namespace) -> ContextPackingService | None:
             complex_top_k=args.pack_complex_top_k,
             max_chars=args.context_budget_chars,
             dedup_threshold=args.dedup_threshold,
+            max_per_document=args.max_per_document,
             merge_same_parent=not args.no_parent_merge,
         )
     )
@@ -271,9 +277,9 @@ def _error_analysis(raw_path: Path) -> str:
 
 
 async def run(args: argparse.Namespace) -> dict[str, Any]:
-    if args.prompt_version != PROMPT_V3 and args.validator_mode != "prompt-only":
+    if not is_structured_prompt(args.prompt_version) and args.validator_mode != "prompt-only":
         raise ValueError("Claim validators require Prompt v3")
-    if args.prompt_version != PROMPT_V3 and args.json_mode:
+    if not is_structured_prompt(args.prompt_version) and args.json_mode:
         raise ValueError("JSON mode is only valid with Prompt v3")
     settings = get_settings()
     if not (
@@ -297,6 +303,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         "pack_complex_top_k": args.pack_complex_top_k,
         "context_budget_chars": args.context_budget_chars,
         "dedup_threshold": args.dedup_threshold,
+        "max_per_document": args.max_per_document,
         "parent_merge": not args.no_parent_merge,
         "alignment_lexical_threshold": args.alignment_lexical_threshold,
         "alignment_reranker_threshold": args.alignment_reranker_threshold,
