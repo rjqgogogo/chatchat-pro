@@ -57,6 +57,10 @@ def test_generation_benchmark_records_stream_and_refusal_metrics(
     ))
     assert summary["metrics"]["streaming_rows"] == 1
     assert summary["metrics"]["refusal_accuracy"] == 1.0
+    assert summary["metrics"]["answerable_answer_rate"] == 1.0
+    assert summary["metrics"]["decision_accuracy"] == 1.0
+    assert summary["metrics"]["false_accept_rate"] == 0.0
+    assert summary["metrics"]["false_refusal_rate"] == 0.0
     assert (tmp_path / "run" / "raw.jsonl").is_file()
 
     resumed = asyncio.run(
@@ -86,3 +90,38 @@ def test_generation_benchmark_records_stream_and_refusal_metrics(
     )
     assert capped["cost"]["skipped_cost_limit"] == 2
     assert capped["dataset"]["count"] == 0
+
+
+def test_validation_failure_is_a_safe_refusal_with_explicit_denominators() -> None:
+    from chatchat_pro.evaluation.generation_benchmark import (
+        _category_metrics,
+        _decision_metrics,
+    )
+
+    rows = [
+        {
+            "category": "single_fact",
+            "answerable": True,
+            "status": "validation_failed",
+            "citation_precision": 0.0,
+            "citation_recall": 0.0,
+            "answer_relevance": 0.0,
+        },
+        {
+            "category": "unanswerable",
+            "answerable": False,
+            "status": "validation_failed",
+            "citation_precision": 0.0,
+            "citation_recall": 1.0,
+            "answer_relevance": 0.0,
+        },
+    ]
+    metrics = _decision_metrics(rows)
+    assert metrics["answerable_answer_rate"] == 0.0
+    assert metrics["unanswerable_refusal_accuracy"] == 1.0
+    assert metrics["decision_accuracy"] == 0.5
+    assert metrics["false_accept"] == 0
+    assert metrics["false_refusal"] == 1
+    by_category = _category_metrics(rows)
+    assert by_category["unanswerable"]["answer_rate"] == 0.0
+    assert by_category["unanswerable"]["refusal_accuracy"] == 1.0

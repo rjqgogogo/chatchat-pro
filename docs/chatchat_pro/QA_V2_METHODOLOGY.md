@@ -81,6 +81,26 @@ for both corpus and QA files. Re-run the local audit with:
 .\.venv\Scripts\python.exe -m pytest libs\chatchat-server\tests\chatchat_pro\test_qa_v2_validation.py -q
 ```
 
+## Fixed development and held-out test split
+
+M8.1 uses a versioned 60-item development / 90-item held-out test split. Seed
+`20260755` stratifies by category, difficulty and answerability; it was selected
+before model tuning because it also puts every one of the 23 QA-bearing sources
+in both partitions. Retrieval and query-expansion code sees only the question.
+It never receives the answer, expected source/chunk/citation or evidence span.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\split_chatpro_qa_v2.py
+```
+
+The assignments are in
+[`qa_v2_split.jsonl`](../../benchmarks/datasets/qa_v2_split.jsonl), and the
+dataset/split SHA-256 values, strata and source coverage are in
+[`qa_v2_split_manifest.json`](../../benchmarks/datasets/qa_v2_split_manifest.json).
+Development selects models, chunking, fusion, candidate limits and thresholds;
+the held-out partition is evaluated only at phase boundaries and for final
+selection.
+
 To reproduce the LLM-assisted authoring from the downloader-managed corpus, use
 the configured model without printing its credential. The Windows system curl
 transport is useful when a Python/OpenSSL connection is unstable:

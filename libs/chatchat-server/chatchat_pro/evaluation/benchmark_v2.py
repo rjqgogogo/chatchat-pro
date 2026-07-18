@@ -252,9 +252,7 @@ def _metrics(rows: list[dict[str, Any]], top_k: int) -> dict[str, Any]:
             if expected_citations
             else 0.0
         )
-    refusal_correct = [
-        float((not row["answerable"]) == row["refused"]) for row in rows
-    ]
+    unanswerable = [row for row in rows if not row["answerable"]]
     false_accept = sum(
         1 for row in rows if not row["answerable"] and not row["refused"]
     )
@@ -270,9 +268,18 @@ def _metrics(rows: list[dict[str, Any]], top_k: int) -> dict[str, Any]:
         "ndcg_at_5": mean(ndcg) if ndcg else 0.0,
         "citation_precision": mean(citation_precision) if citation_precision else 0.0,
         "citation_recall": mean(citation_recall) if citation_recall else 0.0,
-        "refusal_accuracy": mean(refusal_correct) if refusal_correct else 0.0,
+        "unanswerable_count": len(unanswerable),
+        "refusal_accuracy": sum(row["refused"] for row in unanswerable)
+        / max(len(unanswerable), 1),
+        "decision_accuracy": (
+            sum(not row["refused"] for row in answerable)
+            + sum(row["refused"] for row in unanswerable)
+        )
+        / max(len(rows), 1),
         "false_accept": false_accept,
+        "false_accept_rate": false_accept / max(len(unanswerable), 1),
         "false_refusal": false_refusal,
+        "false_refusal_rate": false_refusal / max(len(answerable), 1),
         "retrieval_latency_p50_ms": _percentile(
             [float(row["retrieval_latency_ms"]) for row in rows], 50
         ),
@@ -324,7 +331,12 @@ def _category_metrics(rows: list[dict[str, Any]], top_k: int) -> dict[str, Any]:
             )
             / max(sum(item["answerable"] for item in items), 1),
             "refusal_accuracy": sum(
-                float((not item["answerable"]) == item["refused"]) for item in items
+                item["refused"] for item in items if not item["answerable"]
+            )
+            / max(sum(not item["answerable"] for item in items), 1),
+            "decision_accuracy": sum(
+                item["refused"] if not item["answerable"] else not item["refused"]
+                for item in items
             )
             / len(items),
         }

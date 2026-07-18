@@ -29,10 +29,17 @@ persisting prompts that contain credentials or private documents.
 are skipped on resume. Cost values are explicitly estimates because the stream
 adapter does not persist provider billing headers.
 
-The real `deepseek-v4-pro` 12-question subset produced citation precision and
-recall of 0.2000, refusal accuracy 0.8333, answer rate 0.4000 and median SSE
-latency 3.97 seconds (p95 8.07 seconds) when driven by the actual Hybrid RRF contexts. The
-rule-based faithfulness/answer-relevance proxy is versioned as
+The real `deepseek-v4-pro` 12-question subset produced citation
+precision/recall `0.1500/0.2000`, answerable answer rate `0.4000` and median SSE
+latency 3.97 seconds (p95 8.07 seconds) when driven by the actual Hybrid RRF
+contexts. A raw-row audit found that the original summary's `0.8333` refusal
+accuracy mixed answerable and unanswerable denominators and treated
+`validation_failed` as a non-refusal. Under the corrected definitions, the
+immutable raw rows yield unanswerable refusal accuracy `1.0000`, false accept
+rate `0.0000`, false refusal rate `0.6000` and decision accuracy `0.5000`.
+The calculation and affected row IDs are recorded in
+[`benchmarks/reports/generation_metric_correction.md`](../../benchmarks/reports/generation_metric_correction.md).
+The rule-based faithfulness/answer-relevance proxy is versioned as
 `rule-based-proxy-v1`; it is deliberately reported alongside, rather than
 replacing, citation and refusal metrics. Raw rows are stored under
 `benchmarks/runs/generation-20260718-181607/`.

@@ -1,6 +1,7 @@
 *.yaml
 *.json
 !benchmarks/reports/qa_v2_validation.json
+!benchmarks/datasets/qa_v2_split_manifest.json
 *.log
 *.log.*
 *.bak

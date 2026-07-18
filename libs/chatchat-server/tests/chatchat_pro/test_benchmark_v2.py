@@ -140,6 +140,9 @@ def test_four_way_benchmark_writes_raw_summary_and_real_model_metadata(
     assert len(rows) == 8
     assert {row["system"] for row in rows} == set(summary["systems"])
     assert all("retrieval_latency_ms" in row for row in rows)
+    assert summary["systems"]["bm25_only"]["refusal_accuracy"] == 0.0
+    assert summary["systems"]["bm25_only"]["decision_accuracy"] == 0.5
+    assert summary["systems"]["bm25_only"]["false_accept_rate"] == 1.0
 
     cached_output = tmp_path / "cached-run"
     cached = asyncio.run(

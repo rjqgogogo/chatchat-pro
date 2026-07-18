@@ -1,0 +1,32 @@
+{
+  "dataset_version": "qa_v2",
+  "dataset_sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608",
+  "split_sha256": "3a38fbc271189da6f2fb190fa35ee893d62afb32441fc785b79266b7f82bf503",
+  "seed": 20260755,
+  "algorithm": "sha256-stratified-40-dev-60-test-v1",
+  "counts": {
+    "dev": 60,
+    "test": 90
+  },
+  "strata": {
+    "dev|cross_section|hard|True": 10,
+    "dev|multi_document|hard|True": 8,
+    "dev|paraphrase|medium|True": 8,
+    "dev|single_fact|easy|True": 16,
+    "dev|table_numeric_condition|medium|True": 10,
+    "dev|unanswerable|easy|False": 3,
+    "dev|unanswerable|medium|False": 5,
+    "test|cross_section|hard|True": 15,
+    "test|multi_document|hard|True": 12,
+    "test|paraphrase|medium|True": 12,
+    "test|single_fact|easy|True": 24,
+    "test|table_numeric_condition|medium|True": 15,
+    "test|unanswerable|easy|False": 4,
+    "test|unanswerable|medium|False": 8
+  },
+  "source_coverage": {
+    "dev": 23,
+    "test": 23
+  },
+  "leakage_policy": "Only example_id, category, difficulty and answerable are used; answers, expected sources, chunks and evidence spans are never read by retrieval or query expansion."
+}

@@ -33,27 +33,60 @@ def percentile(values: list[float], fraction: float) -> float:
     return float(ordered[index])
 
 
-def _category_metrics(rows: list[dict[str, Any]]) -> dict[str, dict[str, float | int]]:
+def _is_refusal(row: dict[str, Any]) -> bool:
+    """Return the user-visible decision, including safely suppressed answers."""
+
+    return str(row.get("status")) != "answered"
+
+
+def _decision_metrics(rows: list[dict[str, Any]]) -> dict[str, float | int]:
+    answerable = [row for row in rows if row["answerable"]]
+    unanswerable = [row for row in rows if not row["answerable"]]
+    answered = sum(not _is_refusal(row) for row in answerable)
+    correct_refusals = sum(_is_refusal(row) for row in unanswerable)
+    false_accepts = sum(not _is_refusal(row) for row in unanswerable)
+    false_refusals = sum(_is_refusal(row) for row in answerable)
+    return {
+        "answerable_count": len(answerable),
+        "unanswerable_count": len(unanswerable),
+        "answerable_answer_rate": answered / max(len(answerable), 1),
+        # Kept as a compatibility alias, with an explicit denominator now.
+        "answer_rate": answered / max(len(answerable), 1),
+        "unanswerable_refusal_accuracy": correct_refusals
+        / max(len(unanswerable), 1),
+        "refusal_accuracy": correct_refusals / max(len(unanswerable), 1),
+        "decision_accuracy": (answered + correct_refusals) / max(len(rows), 1),
+        "false_accept": false_accepts,
+        "false_accept_rate": false_accepts / max(len(unanswerable), 1),
+        "false_refusal": false_refusals,
+        "false_refusal_rate": false_refusals / max(len(answerable), 1),
+        "validation_failure_count": sum(
+            row.get("status") == "validation_failed" for row in rows
+        ),
+    }
+
+
+def _category_metrics(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     groups: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         groups.setdefault(row["category"], []).append(row)
-    return {
-        category: {
+    output: dict[str, dict[str, Any]] = {}
+    for category, items in sorted(groups.items()):
+        decisions = _decision_metrics(items)
+        answerable = [item for item in items if item["answerable"]]
+        output[category] = {
             "count": len(items),
-            "answer_rate": sum(item["status"] == "answered" for item in items)
-            / max(sum(item["answerable"] for item in items), 1),
-            "refusal_accuracy": sum(
-                float((not item["answerable"]) == item["refused"])
-                for item in items
+            **decisions,
+            "citation_precision": sum(
+                item["citation_precision"] for item in answerable
             )
-            / len(items),
-            "citation_precision": sum(item["citation_precision"] for item in items)
-            / max(sum(item["answerable"] for item in items), 1),
-            "answer_relevance": sum(item["answer_relevance"] for item in items)
-            / max(sum(item["answerable"] for item in items), 1),
+            / max(len(answerable), 1),
+            "citation_recall": sum(item["citation_recall"] for item in answerable)
+            / max(len(answerable), 1),
+            "answer_relevance": sum(item["answer_relevance"] for item in answerable)
+            / max(len(answerable), 1),
         }
-        for category, items in sorted(groups.items())
-    }
+    return output
 
 
 def _write_raw(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -162,6 +195,7 @@ async def evaluate_generation(
         for line in raw_path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 row = json.loads(line)
+                row["refused"] = _is_refusal(row)
                 cached_rows[str(row["example_id"])] = row
     rows: list[dict[str, Any]] = []
     estimated_cost_usd = 0.0
@@ -246,7 +280,7 @@ async def evaluate_generation(
                 "stream_event_count": len(events),
                 "first_event_latency_ms": first_event_latency_ms or latency_ms,
                 "latency_ms": latency_ms,
-                "refused": final["status"] == "insufficient_evidence",
+                "refused": final["status"] != "answered",
         }
         rows.append(generated_row)
         estimated_cost_usd += (
@@ -255,9 +289,7 @@ async def evaluate_generation(
         _write_raw(raw_path, rows)
     _write_raw(raw_path, rows)
     answerable = [row for row in rows if row["answerable"]]
-    refusal_accuracy = sum(
-        float((not row["answerable"]) == row["refused"]) for row in rows
-    ) / max(len(rows), 1)
+    decisions = _decision_metrics(rows)
     summary = {
         "generated_at": datetime.now(UTC).isoformat(),
         "model": {"id": model_id, "device": "remote-or-cpu"},
@@ -286,10 +318,7 @@ async def evaluate_generation(
         },
         "metrics": {
             "count": len(rows),
-            "answerable_count": len(answerable),
-            "answer_rate": sum(row["status"] == "answered" for row in answerable)
-            / max(len(answerable), 1),
-            "refusal_accuracy": refusal_accuracy,
+            **decisions,
             "citation_precision": sum(row["citation_precision"] for row in answerable)
             / max(len(answerable), 1),
             "citation_recall": sum(row["citation_recall"] for row in answerable)

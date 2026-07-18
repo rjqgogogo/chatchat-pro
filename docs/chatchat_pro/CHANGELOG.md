@@ -4,6 +4,11 @@
 
 ### Added
 
+- AutoDL RTX 5090 bootstrap/activation/doctor scripts, an isolated CUDA 12.8
+  Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.
+- A fixed, source-complete 60/90 qa_v2 development/held-out split with versioned
+  assignments, hashes and leakage policy.
+
 - Persistent SQLite tenancy records for memberships and API keys, including
   expiry/revocation checks, a local demo UI at `/chatpro`, and a Windows CI
   workflow for the ChatChat Pro test, Ruff and QA validation gates.
