@@ -112,6 +112,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-cost-usd", type=float, default=5.0)
     parser.add_argument("--cost-per-1k-tokens", type=float, default=0.002)
     parser.add_argument("--max-tokens", type=int, default=900)
+    parser.add_argument(
+        "--json-mode",
+        action="store_true",
+        help="Request the provider's JSON object response mode for Prompt v3.",
+    )
     parser.add_argument("--deadline-seconds", type=float, default=100.0)
     return parser.parse_args()
 
@@ -262,6 +267,8 @@ def _error_analysis(raw_path: Path) -> str:
 async def run(args: argparse.Namespace) -> dict[str, Any]:
     if args.prompt_version != PROMPT_V3 and args.validator_mode != "prompt-only":
         raise ValueError("Claim validators require Prompt v3")
+    if args.prompt_version != PROMPT_V3 and args.json_mode:
+        raise ValueError("JSON mode is only valid with Prompt v3")
     settings = get_settings()
     if not (
         settings.llm_base_url
@@ -290,6 +297,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         "sufficiency": args.sufficiency,
         "sufficiency_threshold": args.sufficiency_threshold,
         "max_tokens": args.max_tokens,
+        "json_mode": args.json_mode,
         "temperature": 0.0,
         "deadline_seconds": args.deadline_seconds,
         "retrieval_raw_sha256": _sha256(args.retrieval_raw),
@@ -306,6 +314,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         client=client,
         max_tokens=args.max_tokens,
         temperature=0.0,
+        response_format={"type": "json_object"} if args.json_mode else None,
     )
     try:
         summary = await evaluate_generation(

@@ -74,6 +74,7 @@ class OpenAIChatClient:
         read_timeout_seconds: float = 90.0,
         max_tokens: int = 900,
         temperature: float = 0.0,
+        response_format: dict[str, str] | None = None,
     ) -> None:
         if retries < 0:
             raise ValueError("retries must be non-negative")
@@ -92,6 +93,7 @@ class OpenAIChatClient:
         self.retries = retries
         self.max_tokens = max_tokens
         self.temperature = temperature
+        self.response_format = dict(response_format) if response_format else None
 
     def __repr__(self) -> str:
         return (
@@ -102,13 +104,16 @@ class OpenAIChatClient:
     def _payload(
         self, messages: list[dict[str, str]], *, stream: bool
     ) -> dict[str, object]:
-        return {
+        payload: dict[str, object] = {
             "model": self.model,
             "messages": messages,
             "stream": stream,
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
         }
+        if self.response_format is not None:
+            payload["response_format"] = self.response_format
+        return payload
 
     @staticmethod
     def _retryable_status(status_code: int) -> bool:
