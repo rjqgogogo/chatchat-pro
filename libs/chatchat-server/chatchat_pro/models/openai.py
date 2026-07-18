@@ -75,6 +75,7 @@ class OpenAIChatClient:
         max_tokens: int = 900,
         temperature: float = 0.0,
         response_format: dict[str, str] | None = None,
+        thinking: dict[str, str] | None = None,
     ) -> None:
         if retries < 0:
             raise ValueError("retries must be non-negative")
@@ -94,6 +95,7 @@ class OpenAIChatClient:
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.response_format = dict(response_format) if response_format else None
+        self.thinking = dict(thinking) if thinking else None
 
     def __repr__(self) -> str:
         return (
@@ -113,6 +115,8 @@ class OpenAIChatClient:
         }
         if self.response_format is not None:
             payload["response_format"] = self.response_format
+        if self.thinking is not None:
+            payload["thinking"] = self.thinking
         return payload
 
     @staticmethod

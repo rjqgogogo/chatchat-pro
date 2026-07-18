@@ -226,6 +226,7 @@ def test_chat_client_retries_429_and_sends_bounded_deterministic_parameters():
             retries=1,
             max_tokens=321,
             response_format={"type": "json_object"},
+            thinking={"type": "disabled"},
         )
         output = await model.complete([{"role": "user", "content": "q"}])
         representation = repr(model)
@@ -240,6 +241,7 @@ def test_chat_client_retries_429_and_sends_bounded_deterministic_parameters():
     assert payload["max_tokens"] == 321
     assert payload["temperature"] == 0.0
     assert payload["response_format"] == {"type": "json_object"}
+    assert payload["thinking"] == {"type": "disabled"}
     assert "private" not in representation
     assert "user" not in representation
     assert "pass" not in representation

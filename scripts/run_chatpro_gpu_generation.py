@@ -117,6 +117,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Request the provider's JSON object response mode for Prompt v3.",
     )
+    parser.add_argument(
+        "--thinking-mode",
+        choices=("default", "enabled", "disabled"),
+        default="default",
+        help="DeepSeek thinking toggle; default leaves provider behavior unchanged.",
+    )
     parser.add_argument("--deadline-seconds", type=float, default=100.0)
     return parser.parse_args()
 
@@ -298,6 +304,7 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         "sufficiency_threshold": args.sufficiency_threshold,
         "max_tokens": args.max_tokens,
         "json_mode": args.json_mode,
+        "thinking_mode": args.thinking_mode,
         "temperature": 0.0,
         "deadline_seconds": args.deadline_seconds,
         "retrieval_raw_sha256": _sha256(args.retrieval_raw),
@@ -315,6 +322,11 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         max_tokens=args.max_tokens,
         temperature=0.0,
         response_format={"type": "json_object"} if args.json_mode else None,
+        thinking=(
+            {"type": args.thinking_mode}
+            if args.thinking_mode != "default"
+            else None
+        ),
     )
     try:
         summary = await evaluate_generation(
