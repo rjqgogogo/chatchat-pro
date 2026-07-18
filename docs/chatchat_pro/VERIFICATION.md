@@ -42,7 +42,7 @@ exposure remain M9 work.
 ## AutoDL M8.1 GPU final verification
 
 Date: 2026-07-18 UTC. Branch: `feat/chatchat-pro-gpu-retrieval`. Verified source
-commit: `6e081eb51697916a4aca929de15a645ddce30104` (this verification record is the
+commit: `22991c74327f515af77d28532a47cd06001d53f5` (this verification record is the
 following documentation commit).
 
 Environment evidence: Ubuntu 22.04 allocation, 25 CPU, 90 GiB cgroup memory,
@@ -55,8 +55,8 @@ were inspected. FP16/BF16 4096-square matmul was finite; final GPU smoke left
 | --- | --- |
 | source downloader | downloaded 0, checksum-verified 24, failed 0 |
 | formal qa_v2 validator | valid 150, 23 QA-bearing sources |
-| ChatChat Pro pytest | 96 passed, 10 dependency/upstream warnings |
-| full local server pytest | 105 passed, 11 dependency/upstream warnings |
+| ChatChat Pro pytest | 98 passed, 10 dependency/upstream warnings |
+| full local server pytest | 107 passed, 11 dependency/upstream warnings |
 | Ruff including all M8.1 scripts | passed |
 | shell syntax (`bash -n scripts/*.sh`) | passed |
 | qa_v1 deterministic regression | 240 rows; Pro Recall/MRR 0.9583 (regression only, not quality claim) |
@@ -68,7 +68,7 @@ were inspected. FP16/BF16 4096-square matmul was finite; final GPU smoke left
 The full-test gate initially failed collection because the isolated GPU profile
 did not include upstream `langchain_core`/`langchain_openai` imports. Their
 repository-pinned versions were added to `requirements-chatpro-gpu.txt`; the
-105-test gate then passed twice, including once with exact
+server gate then passed repeatedly, including the final 107-test run with exact
 `langchain-community==0.0.36`.
 
 ### Quality and statistical evidence
