@@ -168,6 +168,27 @@ def _citation_metrics(
 
 
 def _claim_metrics(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    audited = [
+        row.get("claim_audit")
+        for row in rows
+        if isinstance(row.get("claim_audit"), Mapping)
+    ]
+    if audited:
+        factual_count = sum(int(item.get("raw_count", 0)) for item in audited)
+        supported = sum(int(item.get("supported_count", 0)) for item in audited)
+        cited = sum(int(item.get("cited_count", 0)) for item in audited)
+        unsupported = sum(int(item.get("removed_count", 0)) for item in audited)
+        return {
+            "claim_support_rate": _ratio(supported, factual_count),
+            "claim_citation_coverage": _ratio(cited, factual_count),
+            "unsupported_claim_rate": _ratio(unsupported, factual_count),
+            "claim_counts": {
+                "factual": factual_count,
+                "supported": supported,
+                "cited": cited,
+                "unsupported": unsupported,
+            },
+        }
     claims: list[Mapping[str, Any]] = []
     for row in rows:
         value = row.get("claims")
@@ -227,6 +248,11 @@ def calculate_generation_metrics(
         for row in rows
     ]
     relevance = [float(row.get("answer_relevance", 0.0)) for row in answerable]
+    correctness = [
+        float(row["answer_correctness"])
+        for row in answerable
+        if row.get("answer_correctness") is not None
+    ]
     output: dict[str, Any] = {
         "count": len(rows),
         "answerable_count": len(answerable),
@@ -254,7 +280,9 @@ def calculate_generation_metrics(
             str(row.get("status")) == "validation_failed" for row in rows
         ),
         "answer_relevance": sum(relevance) / len(relevance) if relevance else 0.0,
-        "answer_correctness": None,
+        "answer_correctness": (
+            sum(correctness) / len(correctness) if correctness else None
+        ),
         "latency_p50_ms": percentile(latencies, 0.50),
         "latency_p95_ms": percentile(latencies, 0.95),
         "latency_p99_ms": percentile(latencies, 0.99),

@@ -58,9 +58,11 @@ def test_generation_benchmark_records_stream_and_refusal_metrics(
         "answerable": False, "category": "unanswerable", "source_document_ids": [],
         "expected_chunk_ids": [], "expected_citation_ids": [], "evidence_spans": [],
     })
+    response_cache = tmp_path / "response-cache.jsonl"
     summary = asyncio.run(evaluate_generation(
         [answerable, refused], [item], LocalEvidenceChatClient(),
         output_dir=tmp_path / "run", model_id="fixture",
+        response_cache_path=response_cache,
     ))
     assert summary["metrics"]["streaming_rows"] == 1
     assert summary["metrics"]["refusal_accuracy"] == 1.0
@@ -85,6 +87,25 @@ def test_generation_benchmark_records_stream_and_refusal_metrics(
     }
     assert summary["metrics"]["slow_requests"]
     assert (tmp_path / "run" / "raw.jsonl").is_file()
+
+    cached = asyncio.run(
+        evaluate_generation(
+            [answerable, refused],
+            [item],
+            LocalEvidenceChatClient(),
+            output_dir=tmp_path / "cached",
+            model_id="fixture",
+            response_cache_path=response_cache,
+            use_response_cache=True,
+        )
+    )
+    assert cached["cost"]["response_cache_hits"] == 2
+    assert all(
+        json.loads(line)["response_cache_hit"]
+        for line in (tmp_path / "cached" / "raw.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
 
     resumed = asyncio.run(
         evaluate_generation(

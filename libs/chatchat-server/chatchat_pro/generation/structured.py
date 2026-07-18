@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from chatchat_pro.domain.generation import (
     CitationAudit,
+    ClaimAudit,
     ClaimType,
     GeneratedAnswer,
     GeneratedClaim,
@@ -178,6 +179,12 @@ def validate_structured_allowlist(
                 redundant_count=redundant_count,
                 alias_mapped_count=alias_count,
             ),
+            claim_audit=ClaimAudit(
+                raw_count=len(draft.claims),
+                supported_count=0,
+                cited_count=0,
+                removed_count=len(draft.claims),
+            ),
         )
     status = (
         "partial"
@@ -203,5 +210,11 @@ def validate_structured_allowlist(
             unknown_count=unknown_count,
             redundant_count=redundant_count,
             alias_mapped_count=alias_count,
+        ),
+        claim_audit=ClaimAudit(
+            raw_count=len(draft.claims),
+            supported_count=len(claims),
+            cited_count=sum(bool(claim.citation_ids) for claim in claims),
+            removed_count=len(draft.claims) - len(claims),
         ),
     )

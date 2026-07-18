@@ -50,6 +50,15 @@ class CitationAudit(BaseModel):
     alias_mapped_count: int = Field(default=0, ge=0)
 
 
+class ClaimAudit(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    raw_count: int = Field(default=0, ge=0)
+    supported_count: int = Field(default=0, ge=0)
+    cited_count: int = Field(default=0, ge=0)
+    removed_count: int = Field(default=0, ge=0)
+
+
 class ContextPackingAuditRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -91,6 +100,7 @@ class GeneratedAnswer(BaseModel):
     alignment_score: float | None = None
     alignment: list[CitationAlignmentRecord] = Field(default_factory=list)
     citation_audit: CitationAudit = Field(default_factory=CitationAudit)
+    claim_audit: ClaimAudit = Field(default_factory=ClaimAudit)
     sufficiency_score: float | None = None
     sufficiency_reasons: list[str] = Field(default_factory=list)
     sufficiency_version: str | None = None

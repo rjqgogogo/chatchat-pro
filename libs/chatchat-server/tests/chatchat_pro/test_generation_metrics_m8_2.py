@@ -150,6 +150,25 @@ def test_structured_citation_audit_preserves_unknown_and_duplicate_denominators(
     assert metrics["citation_counts"]["valid"] == 2
 
 
+def test_claim_audit_keeps_removed_claims_in_support_denominator():
+    metrics = calculate_generation_metrics(
+        [
+            _row(
+                claim_audit={
+                    "raw_count": 2,
+                    "supported_count": 1,
+                    "cited_count": 1,
+                    "removed_count": 1,
+                }
+            )
+        ]
+    )
+
+    assert metrics["claim_support_rate"] == 0.5
+    assert metrics["claim_citation_coverage"] == 0.5
+    assert metrics["unsupported_claim_rate"] == 0.5
+
+
 def test_percentile_and_citation_parser_boundaries():
     assert percentile([], 0.95) == 0.0
     assert percentile([1, 2, 3, 4, 5], 0.5) == 3.0

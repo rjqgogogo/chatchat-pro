@@ -21,6 +21,10 @@
   provider versus validated-token latency, pooled HTTP clients, bounded output,
   classified 429/5xx/transport retry, total deadlines, and deterministic
   context/alignment LRU caches.
+- A strict M8.2 real-SSE matrix runner with fixed60/dev/test/100/all selection,
+  content-addressed response checkpoints, prompt/validator/packing controls,
+  safe environment and latency artifacts, dev-only threshold calibration, and
+  exact-ID paired bootstrap comparisons.
 
 - AutoDL RTX 5090 bootstrap/activation/doctor scripts, an isolated CUDA 12.8
   Python 3.11 profile, and an opt-in FP16/BF16 GPU smoke test.

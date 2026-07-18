@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from chatchat_pro.domain.generation import (
+    ClaimAudit,
     ContextPackingAuditRecord,
     FinalEvent,
     GeneratedAnswer,
@@ -320,6 +321,12 @@ class EvidenceBoundGenerator:
                 alignment=aligned.records,
                 alignment_cache_hit=aligned.cache_hit,
                 citation_audit=answer.citation_audit,
+                claim_audit=ClaimAudit(
+                    raw_count=answer.claim_audit.raw_count,
+                    supported_count=0,
+                    cited_count=0,
+                    removed_count=answer.claim_audit.raw_count,
+                ),
             )
             timing_data["citation_validation_ms"] = (
                 time.perf_counter() - validation_started
@@ -352,6 +359,16 @@ class EvidenceBoundGenerator:
                 "alignment_score": aligned.score,
                 "alignment": aligned.records,
                 "alignment_cache_hit": aligned.cache_hit,
+                "claim_audit": ClaimAudit(
+                    raw_count=answer.claim_audit.raw_count,
+                    supported_count=len(aligned.claims),
+                    cited_count=sum(
+                        bool(claim.citation_ids) for claim in aligned.claims
+                    ),
+                    removed_count=(
+                        answer.claim_audit.raw_count - len(aligned.claims)
+                    ),
+                ),
             }
         )
         timing_data["citation_validation_ms"] = (
