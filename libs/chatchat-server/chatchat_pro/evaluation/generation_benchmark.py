@@ -56,6 +56,13 @@ def _category_metrics(rows: list[dict[str, Any]]) -> dict[str, dict[str, float |
     }
 
 
+def _write_raw(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+
+
 def select_subset(
     examples: list[QAExampleV2], per_category: int = 3
 ) -> list[QAExampleV2]:
@@ -141,15 +148,58 @@ async def evaluate_generation(
     dataset_path: Path | None = None,
     retrieval_rows: dict[str, dict[str, Any]] | None = None,
     retrieval_system: str = "expected-evidence",
+    resume: bool = False,
+    max_cost_usd: float = 0.0,
+    cost_per_1k_tokens: float = 0.0,
 ) -> dict[str, Any]:
+    if max_cost_usd < 0 or cost_per_1k_tokens < 0:
+        raise ValueError("Generation cost controls must be non-negative.")
     by_chunk = {item.chunk_id: item for item in corpus}
+    output_dir.mkdir(parents=True, exist_ok=True)
+    raw_path = output_dir / "raw.jsonl"
+    cached_rows: dict[str, dict[str, Any]] = {}
+    if resume and raw_path.is_file():
+        for line in raw_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                cached_rows[str(row["example_id"])] = row
     rows: list[dict[str, Any]] = []
+    estimated_cost_usd = 0.0
+    skipped_cost_limit = 0
     for example in examples:
+        cached = cached_rows.get(example.id)
+        if cached is not None:
+            rows.append(cached)
+            estimated_cost_usd += (
+                float(cached.get("token_count_estimate", 0))
+                * cost_per_1k_tokens
+                / 1000
+            )
+            continue
         retrieval = _retrieval(
             example,
             by_chunk,
             (retrieval_rows or {}).get(example.id),
         )
+        prompt_token_estimate = max(
+            1,
+            round(
+                (
+                    len(example.question)
+                    + sum(len(context.text) for context in retrieval.contexts)
+                )
+                / 4
+            ),
+        )
+        if (
+            max_cost_usd > 0
+            and cost_per_1k_tokens > 0
+            and estimated_cost_usd
+            + prompt_token_estimate * cost_per_1k_tokens / 1000
+            > max_cost_usd
+        ):
+            skipped_cost_limit += 1
+            continue
         generator = EvidenceBoundGenerator(
             model,
             retriever=_StaticRetriever(retrieval),
@@ -171,8 +221,7 @@ async def evaluate_generation(
         expected = set(example.expected_citation_ids)
         reference_terms = set(example.answer.casefold().split())
         answer_terms = set(text.casefold().split())
-        rows.append(
-            {
+        generated_row = {
                 "example_id": example.id,
                 "category": example.category,
                 "answerable": example.answerable,
@@ -192,18 +241,19 @@ async def evaluate_generation(
                     else 0.0
                 ),
                 "token_count_estimate": max(1, round(len(text) / 4)),
+                "prompt_token_estimate": prompt_token_estimate,
                 "output_character_count": len(text),
                 "stream_event_count": len(events),
                 "first_event_latency_ms": first_event_latency_ms or latency_ms,
                 "latency_ms": latency_ms,
                 "refused": final["status"] == "insufficient_evidence",
-            }
+        }
+        rows.append(generated_row)
+        estimated_cost_usd += (
+            generated_row["token_count_estimate"] * cost_per_1k_tokens / 1000
         )
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "raw.jsonl").write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
-        encoding="utf-8",
-    )
+        _write_raw(raw_path, rows)
+    _write_raw(raw_path, rows)
     answerable = [row for row in rows if row["answerable"]]
     refusal_accuracy = sum(
         float((not row["answerable"]) == row["refused"]) for row in rows
@@ -217,12 +267,22 @@ async def evaluate_generation(
         },
         "judge": {
             "type": "rule-based-proxy-v1",
+            "prompt_version": "rule-based-proxy-v1",
             "model_id": None,
             "sampling": {"temperature": 0.0},
         },
         "dataset": {
             "count": len(rows),
+            "requested_count": len(examples),
             "sha256": _sha256(dataset_path) if dataset_path else "fixture",
+        },
+        "cost": {
+            "max_usd": max_cost_usd,
+            "estimated_usd": estimated_cost_usd,
+            "cost_per_1k_tokens": cost_per_1k_tokens,
+            "skipped_cost_limit": skipped_cost_limit,
+            "resume": resume,
+            "checkpoint": "raw.jsonl",
         },
         "metrics": {
             "count": len(rows),

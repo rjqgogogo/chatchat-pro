@@ -1,0 +1,96 @@
+{
+  "generated_at": "2026-07-18T10:17:04.971357+00:00",
+  "model": {
+    "id": "deepseek-v4-pro",
+    "device": "remote-or-cpu"
+  },
+  "prompt": {
+    "version": "evidence-bound-v1",
+    "retrieval_system": "hybrid_rrf"
+  },
+  "judge": {
+    "type": "rule-based-proxy-v1",
+    "prompt_version": "rule-based-proxy-v1",
+    "model_id": null,
+    "sampling": {
+      "temperature": 0.0
+    }
+  },
+  "dataset": {
+    "count": 12,
+    "requested_count": 12,
+    "sha256": "9aff6390afeed64791a3b8a7a625ac33f1a891d688a3ec6653b320c871cc7608"
+  },
+  "cost": {
+    "max_usd": 0.0,
+    "estimated_usd": 0.0,
+    "cost_per_1k_tokens": 0.0,
+    "skipped_cost_limit": 0,
+    "resume": false,
+    "checkpoint": "raw.jsonl"
+  },
+  "metrics": {
+    "count": 12,
+    "answerable_count": 10,
+    "answer_rate": 0.4,
+    "refusal_accuracy": 0.8333333333333334,
+    "citation_precision": 0.15,
+    "citation_recall": 0.2,
+    "faithfulness": 0.15,
+    "answer_relevance": 0.1,
+    "latency_p50_ms": 3969.7570000134874,
+    "latency_p95_ms": 8065.243799996097,
+    "first_event_latency_p50_ms": 3860.911499999929,
+    "output_token_count_estimate": 199,
+    "streaming_rows": 12
+  },
+  "by_category": {
+    "cross_section": {
+      "count": 2,
+      "answer_rate": 1.0,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.0,
+      "answer_relevance": 0.0
+    },
+    "multi_document": {
+      "count": 2,
+      "answer_rate": 0.0,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.0,
+      "answer_relevance": 0.0
+    },
+    "paraphrase": {
+      "count": 2,
+      "answer_rate": 0.0,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.0,
+      "answer_relevance": 0.0
+    },
+    "single_fact": {
+      "count": 2,
+      "answer_rate": 0.5,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.5,
+      "answer_relevance": 0.5
+    },
+    "table_numeric_condition": {
+      "count": 2,
+      "answer_rate": 0.5,
+      "refusal_accuracy": 1.0,
+      "citation_precision": 0.25,
+      "answer_relevance": 0.0
+    },
+    "unanswerable": {
+      "count": 2,
+      "answer_rate": 0.0,
+      "refusal_accuracy": 0.0,
+      "citation_precision": 0.0,
+      "answer_relevance": 0.0
+    }
+  },
+  "retrieval": {
+    "raw_path": "D:/chatchat-pro/benchmarks/runs/v2-20260718-180107/raw.jsonl",
+    "raw_sha256": "99113b132fc97a79202e1b0bf8f8e1038b20568ed1957b3f1a0f0f67fea7d7a0",
+    "row_count": 150
+  }
+}

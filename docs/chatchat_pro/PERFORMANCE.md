@@ -24,14 +24,18 @@ fine-tuning. Cached index preparation took 21.10 seconds; reranking p50/p95 was
 The generation evaluation profile is remote-model dependent. It must record
 the configured OpenAI-compatible model, stream latency and token counts without
 persisting prompts that contain credentials or private documents.
+`run_chatpro_generation_benchmark.ps1` also accepts `-MaxCostUsd`,
+`-CostPer1KToken` and `-ResumeRun`; completed rows are the checkpoint/cache and
+are skipped on resume. Cost values are explicitly estimates because the stream
+adapter does not persist provider billing headers.
 
 The real `deepseek-v4-pro` 12-question subset produced citation precision and
 recall of 0.2000, refusal accuracy 0.8333, answer rate 0.4000 and median SSE
-latency 6.66 seconds (p95 20.28 seconds) when driven by the actual Hybrid RRF contexts. The
+latency 3.97 seconds (p95 8.07 seconds) when driven by the actual Hybrid RRF contexts. The
 rule-based faithfulness/answer-relevance proxy is versioned as
 `rule-based-proxy-v1`; it is deliberately reported alongside, rather than
 replacing, citation and refusal metrics. Raw rows are stored under
-`benchmarks/runs/generation-20260718-180605/`.
+`benchmarks/runs/generation-20260718-181607/`.
 
 The local concurrent load smoke (`scripts/run_chatpro_load_smoke.ps1`, 4
 uploads, 16 queries, concurrency 8) completed with zero failures: query

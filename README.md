@@ -75,7 +75,7 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 中文模型选择证据，不包装成质量提升。早期 expected-evidence 生成回归位于
 [`benchmarks/runs/generation-20260718-172139`](benchmarks/runs/generation-20260718-172139/)，
 端到端 Hybrid RRF 生成结果见
-[`benchmarks/runs/generation-20260718-180605`](benchmarks/runs/generation-20260718-180605/)，两者均覆盖六类问题共 12 题。
+[`benchmarks/runs/generation-20260718-181607`](benchmarks/runs/generation-20260718-181607/)，两者均覆盖六类问题共 12 题。
 本机与外部 profile 的测试边界见
 [`docs/chatchat_pro/TESTING.md`](docs/chatchat_pro/TESTING.md)。
 

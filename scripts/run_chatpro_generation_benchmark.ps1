@@ -3,6 +3,9 @@ param(
     [string]$OutputRoot = "",
     [string]$Proxy = "",
     [string]$RetrievalRaw = "",
+    [double]$MaxCostUsd = 0,
+    [double]$CostPer1KToken = 0,
+    [string]$ResumeRun = "",
     [switch]$LocalOnly
 )
 
@@ -11,6 +14,14 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $Python = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $Python)) { throw "Run scripts/bootstrap_chatpro_windows.ps1 first." }
 if (-not $OutputRoot) { $OutputRoot = Join-Path $RepoRoot "benchmarks\runs" }
+if ($ResumeRun) {
+    $RunDir = (Resolve-Path $ResumeRun).Path
+    $Resume = $true
+}
+else {
+    $RunDir = Join-Path $OutputRoot ("generation-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+    $Resume = $false
+}
 if (-not $RetrievalRaw) {
     $latestRetrievalRun = Get-ChildItem (Join-Path $RepoRoot "benchmarks\runs") `
         -Directory -Filter "v2-*" | Sort-Object LastWriteTime -Descending |
@@ -20,10 +31,12 @@ if (-not $RetrievalRaw) {
     }
     $RetrievalRaw = Join-Path $latestRetrievalRun.FullName "raw.jsonl"
 }
-$RunDir = Join-Path $OutputRoot ("generation-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 $env:CHATPRO_GENERATION_RUN_DIR = $RunDir
 $env:CHATPRO_GENERATION_PER_CATEGORY = "$PerCategory"
 $env:CHATPRO_GENERATION_RETRIEVAL_RAW = $RetrievalRaw
+$env:CHATPRO_GENERATION_RESUME = if ($Resume) { "true" } else { "false" }
+$env:CHATPRO_GENERATION_MAX_COST_USD = "$MaxCostUsd"
+$env:CHATPRO_GENERATION_COST_PER_1K = "$CostPer1KToken"
 $env:CHATPRO_GENERATION_LOCAL_ONLY = if ($LocalOnly) { "true" } else { "false" }
 if ($Proxy) {
     $env:HTTP_PROXY = $Proxy
@@ -88,6 +101,9 @@ summary = asyncio.run(evaluate_generation(
     dataset_path=root / "benchmarks/datasets/qa_v2.jsonl",
     retrieval_rows=retrieval_rows,
     retrieval_system="hybrid_rrf",
+    resume=os.environ["CHATPRO_GENERATION_RESUME"] == "true",
+    max_cost_usd=float(os.environ["CHATPRO_GENERATION_MAX_COST_USD"]),
+    cost_per_1k_tokens=float(os.environ["CHATPRO_GENERATION_COST_PER_1K"]),
 ))
 summary["retrieval"] = {
     "raw_path": retrieval_raw.as_posix(),

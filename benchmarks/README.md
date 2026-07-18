@@ -26,9 +26,10 @@ Latest real-model retrieval run:
 The measured English MiniLM reranker reduced Chinese retrieval quality. This
 negative result is retained as model-selection evidence rather than presented
 as an improvement. The end-to-end generation subset run
-[`generation-20260718-180605`](runs/generation-20260718-180605/) used actual
+[`generation-20260718-181607`](runs/generation-20260718-181607/) used actual
 Hybrid RRF contexts for 12 questions across all six categories and recorded
-refusal accuracy 0.8333 and citation precision/recall 0.1500/0.2000. The
+refusal accuracy 0.8333 and citation precision/recall 0.1500/0.2000. It also
+records the versioned cost/checkpoint controls. The
 earlier `generation-20260718-172139` run remains an expected-evidence model
 regression only.
 

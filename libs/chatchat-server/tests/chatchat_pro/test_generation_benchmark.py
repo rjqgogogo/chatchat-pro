@@ -58,3 +58,31 @@ def test_generation_benchmark_records_stream_and_refusal_metrics(
     assert summary["metrics"]["streaming_rows"] == 1
     assert summary["metrics"]["refusal_accuracy"] == 1.0
     assert (tmp_path / "run" / "raw.jsonl").is_file()
+
+    resumed = asyncio.run(
+        evaluate_generation(
+            [answerable, refused],
+            [item],
+            LocalEvidenceChatClient(),
+            output_dir=tmp_path / "run",
+            model_id="fixture",
+            resume=True,
+            cost_per_1k_tokens=1.0,
+        )
+    )
+    assert resumed["cost"]["resume"] is True
+    assert resumed["dataset"]["count"] == 2
+
+    capped = asyncio.run(
+        evaluate_generation(
+            [answerable, refused],
+            [item],
+            LocalEvidenceChatClient(),
+            output_dir=tmp_path / "capped",
+            model_id="fixture",
+            max_cost_usd=0.0001,
+            cost_per_1k_tokens=1.0,
+        )
+    )
+    assert capped["cost"]["skipped_cost_limit"] == 2
+    assert capped["dataset"]["count"] == 0

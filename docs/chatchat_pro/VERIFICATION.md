@@ -2,6 +2,9 @@
 
 Date: 2026-07-18. Runtime: repository `.venv`, CPython 3.11.9, Windows.
 
+Final evidence commit: `638aeb0` (source, scripts, tests and referenced
+benchmark artifacts).
+
 | Gate | Result |
 | --- | --- |
 | `pytest libs/chatchat-server/tests/chatchat_pro -q` | 76 passed |
@@ -25,7 +28,7 @@ documented separately in [`TESTING.md`](TESTING.md).
 The latest v2 retrieval evidence is
 [`benchmarks/runs/v2-20260718-180107`](../../benchmarks/runs/v2-20260718-180107/),
 and the generation evidence is
-[`benchmarks/runs/generation-20260718-180605`](../../benchmarks/runs/generation-20260718-180605/).
+[`benchmarks/runs/generation-20260718-181607`](../../benchmarks/runs/generation-20260718-181607/).
 Upload security tests cover bounded reads, MIME/signature checks and DOCX
 archive limits. The local UI is served at `/chatpro` and covered by
 `test_local_ui.py`.
