@@ -55,6 +55,8 @@ Swagger: <http://127.0.0.1:7861/docs>。运行数据写入被 Git 忽略的
 .\scripts\run_chatpro_benchmark.ps1
 .\scripts\run_chatpro_benchmark_v2.ps1 -TopK 5 -CandidateLimit 30
 .\scripts\run_chatpro_generation_benchmark.ps1 -PerCategory 2
+# With the local server running in offline mode:
+.\scripts\run_chatpro_load_smoke.ps1 -Uploads 4 -Queries 16 -Concurrency 8
 ```
 
 `qa_v1` 是保留的 deterministic regression；最终真实证据使用
