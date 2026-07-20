@@ -18,9 +18,8 @@ Windows 本机开发、测试、评测和演示，VPS/Nginx/TLS/公网部署留�
 - 150 条真实公开文档 QA、四路检索指标、DeepSeek-compatible SSE 生成评测、
   JSONL/Langfuse tracing。
 
-详见[架构图](docs/chatchat_pro/ARCHITECTURE.md)、
-[API 示例](docs/chatchat_pro/API_EXAMPLES.md)和
-[面试说明](docs/chatchat_pro/INTERVIEW_NOTES.md)。
+详见[架构图](docs/chatchat_pro/ARCHITECTURE.md)和
+[API 示例](docs/chatchat_pro/API_EXAMPLES.md)。
 
 ## 五分钟本机运行
 
